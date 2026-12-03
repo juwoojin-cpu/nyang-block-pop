@@ -1,0 +1,8 @@
+# 테스트용 임시 파일
+tests/
+preview-home.png
+preview-play.png
+
+# OS / 에디터
+.DS_Store
+Thumbs.db

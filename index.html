@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#CDF6E4" />
+<meta name="description" content="치즈냥·흰댕댕이·분홍토끼 모찌 블록을 맞춰 터뜨리는 귀여운 8×8 퍼즐 게임, 냥냥 블록 팝!" />
+<title>🐱 냥냥 블록 팝! · Nyang Block Pop</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="assets/icon-192.png" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="냥냥 블록 팝" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="bg-deco" aria-hidden="true">
+  <span class="cloud c1"></span>
+  <span class="cloud c2"></span>
+  <span class="cloud c3"></span>
+  <span class="spark s1">✦</span>
+  <span class="spark s2">✦</span>
+  <span class="spark s3">✧</span>
+</div>
+
+<div class="stage">
+  <div class="phone" id="phone">
+
+    <div class="app" id="app">
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge"><img src="assets/mascot-sm.jpg" alt="" /></span>
+          <span class="brand-text">냥냥 블록 팝!</span>
+        </div>
+        <div class="top-actions">
+          <button class="coin-pill" id="coinPill" type="button" aria-label="보유 코인">
+            <span class="coin-ico">🪙</span><span id="coinValue">0</span>
+          </button>
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="소리 켜기/끄기" aria-pressed="true">
+            <span id="soundIcon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="scorebar" aria-label="점수">
+        <div class="score-card main">
+          <span class="score-label">SCORE</span>
+          <span class="score-value" id="scoreValue">0</span>
+        </div>
+        <div class="score-card best">
+          <span class="score-label">BEST</span>
+          <span class="score-value sm" id="bestValue">0</span>
+        </div>
+        <div class="score-card combo" id="comboCard">
+          <span class="score-label">COMBO</span>
+          <div class="combo-row">
+            <span class="score-value sm" id="comboValue">×0</span>
+            <div class="combo-meter"><span id="comboFill"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="talk" id="talkBar" aria-live="polite">
+        <span class="talk-avatar"><img src="assets/mascot-sm.jpg" alt="" /></span>
+        <span class="talk-bubble" id="talkText">블록을 끌어다 놓아봐요!</span>
+      </section>
+
+      <main class="board-wrap" id="boardWrap">
+        <div class="board" id="board" role="grid" aria-label="8x8 냥냥 블록 보드"></div>
+        <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+        <div class="fever-banner" id="feverBanner" aria-hidden="true">🔥 FEVER! 🔥</div>
+      </main>
+
+      <section class="tray" id="tray" aria-label="블록 트레이"></section>
+
+      <section class="items" aria-label="아이템">
+        <button class="item-btn" id="bombBtn" type="button">
+          <span class="item-emoji">💣</span>
+          <span class="item-name">냥폭탄</span>
+          <span class="item-count" id="bombCount">1</span>
+        </button>
+        <button class="item-btn" id="refreshBtn" type="button">
+          <span class="item-emoji">🔄</span>
+          <span class="item-name">블록 새로고침</span>
+          <span class="item-count" id="refreshCount">1</span>
+        </button>
+        <button class="item-btn tiny" id="hintBtn" type="button" aria-label="도움말">
+          <span class="item-emoji">❔</span>
+        </button>
+      </section>
+
+      <div class="ad-banner" id="adBanner" aria-label="광고 영역"></div>
+    </div>
+
+    <!-- ===== 인트로 / 타이틀 ===== -->
+    <section class="screen intro" id="introScreen">
+      <div class="intro-inner">
+        <div class="mascot-sticker">
+          <img src="assets/mascot-sm.jpg" alt="치즈냥과 친구들" />
+          <span class="sticker-star a">✦</span>
+          <span class="sticker-star b">✧</span>
+          <span class="sticker-star c">✦</span>
+        </div>
+        <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">블록 팝!</span></h1>
+        <p class="tagline">말랑모찌 블록을 맞춰서<br />한 줄 가~득! 톡 터뜨려요</p>
+
+        <div class="intro-stats">
+          <div><span class="k">BEST</span><span class="v" id="introBest">0</span></div>
+          <div><span class="k">COIN</span><span class="v" id="introCoin">0</span></div>
+        </div>
+
+        <button class="play-btn" id="playBtn" type="button">
+          <span class="play-ico">▶</span> 시작하기
+        </button>
+
+        <p class="intro-note">🔊 소리는 첫 터치에 켜져요 · 무음 모드는 상단 버튼</p>
+      </div>
+      <div class="intro-blocks" id="introBlocks" aria-hidden="true"></div>
+    </section>
+
+    <!-- ===== 게임오버 ===== -->
+    <section class="screen gameover" id="gameOverScreen">
+      <div class="go-card">
+        <div class="go-mascot"><img src="assets/mascot-sm.jpg" alt="" /></div>
+        <h2 class="go-title">냥… 자리가 없어요!</h2>
+        <p class="go-sub">블록이 가득 찼어요. 한 번 더 해볼까요?</p>
+        <div class="go-score">
+          <span class="k">이번 점수</span>
+          <span class="v" id="finalScore">0</span>
+          <span class="best-line" id="finalBest">최고 점수 0</span>
+        </div>
+        <div class="go-coins">🪙 획득 코인 <b id="finalCoins">+0</b></div>
+        <button class="btn reward" id="continueBtn" type="button">🎬 광고 보고 한 번 더 이어하기</button>
+        <button class="btn primary" id="retryBtn" type="button">다시 하기</button>
+        <button class="btn ghost" id="homeBtn" type="button">홈으로</button>
+        <p class="go-note" id="continueNote">이어하기는 게임당 1번! 하단 3줄을 비워드려요</p>
+      </div>
+    </section>
+
+    <!-- ===== 광고(리워드) 모달 ===== -->
+    <div class="modal-wrap" id="adModal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="ad-stage" id="adStage">
+          <div class="ad-demo">
+            <div class="ad-demo-badge">AD</div>
+            <div class="ad-demo-emoji" id="adEmoji">🎬</div>
+            <div class="ad-demo-title" id="adTitle">광고 보고 아이템 받기</div>
+            <div class="ad-demo-sub">지금은 광고 미리보기 모드예요</div>
+            <div class="ad-count" id="adCount">3</div>
+            <div class="ad-bar"><span id="adBarFill"></span></div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn primary" id="adClaimBtn" type="button" disabled>광고 완료 · 보상 받기</button>
+          <button class="btn ghost" id="adCloseBtn" type="button">닫기</button>
+        </div>
+        <p class="ad-note">ads-config.js 에 애드센스/애드핏 슬롯 ID를 넣으면 실제 광고가 나와요.</p>
+      </div>
+    </div>
+
+    <!-- ===== 도움말 ===== -->
+    <div class="modal-wrap" id="helpModal" aria-hidden="true">
+      <div class="modal-card help">
+        <h3>🐾 냥냥 블록 팝 사용법</h3>
+        <ul>
+          <li><b>끌어서 놓기</b> — 조각을 손가락으로 끌면 위로 살짝 떠서, 놓일 자리가 반짝여요.</li>
+          <li><b>톡톡 놓기</b> — 조각을 한 번 톡! 고르고 보드를 톡! 하면 놓여요.</li>
+          <li><b>한 줄 완성</b> — 가로/세로 8칸을 가득 채우면 팡! 터지고 점수가 쌓여요.</li>
+          <li><b>콤보</b> — 연속으로 터뜨리면 배수 점수, 3콤보부터 <b>FEVER</b>!</li>
+          <li><b>💣 냥폭탄</b> — 3×3 칸을 한 번에 터뜨려요. <b>🔄 새로고침</b> — 트레이 3개 교체.</li>
+        </ul>
+        <button class="btn primary" id="helpCloseBtn" type="button">냥! 알겠어요</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script src="ads-config.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
