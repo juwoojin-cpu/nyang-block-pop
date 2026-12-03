@@ -8,6 +8,10 @@
 - PC 에서는 가운데 정렬된 모바일 프레임으로 표시
 - **설치형 PWA**: 홈 화면에 추가하면 전체화면 앱처럼 실행되고, 한 번 열면 오프라인에서도 플레이
 
+### ▶ 바로 플레이
+**https://juwoojin-cpu.github.io/nyang-block-pop/**
+(아이폰 Safari → 공유 → 홈 화면에 추가 하면 앱처럼 실행됩니다)
+
 ---
 
 ## 1. 바로 실행하기
@@ -35,9 +39,9 @@ python3 -m http.server 8000
 | `assets/mascot.png` | 컨셉 아트 원본 (타이틀/PWA 아이콘 소스) |
 | `assets/mascot-sm.jpg` | 웹용 경량 이미지 (76KB) |
 | `assets/icon-192.png`, `icon-512.png` | 홈 화면 아이콘 |
-| `tests/verify.py` | Playwright 자동 검증 43항목 (실제 클릭으로 플레이) |
-| `tests/make_screenshots.py` | `preview-home.png`, `preview-play.png` 재촬영 |
-| `tests/layout_check.py` | 기기별(SE~Pro Max·Galaxy·데스크톱) 레이아웃/스크롤 검사 |
+| `tests/verify.py` | Playwright 자동 검증 43항목 (실제 클릭으로 플레이) — 로컬 전용, 저장소 제외 |
+| `tests/make_screenshots.py` | `preview-home.png`, `preview-play.png` 재촬영 — 로컬 전용, 저장소 제외 |
+| `tests/layout_check.py` | 기기별(SE~Pro Max·Galaxy·데스크톱) 레이아웃/스크롤 검사 — 로컬 전용, 저장소 제외 |
 
 ## 3. 게임 규칙
 
