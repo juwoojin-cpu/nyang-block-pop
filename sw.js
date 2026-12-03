@@ -3,7 +3,7 @@
    게임 한 판은 비행기 모드에서도 돌아가도록 앱 셸을 캐시합니다.
    새 버전을 배포할 때는 CACHE_VERSION 숫자를 올려주세요.
    ========================================================= */
-const CACHE_VERSION = 'nyang-block-pop-v1.0.0';
+const CACHE_VERSION = 'nyang-block-pop-v1.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -38,6 +38,20 @@ self.addEventListener('fetch', (e) => {
 
   // 광고 스크립트 등 외부 도메인은 네트워크 우선
   if (new URL(req.url).origin !== self.location.origin) return;
+
+  // 화면(index.html) 요청은 네트워크 우선 → 새 버전이 바로 뜬다. 오프라인일 때만 캐시.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
 
   e.respondWith(
     caches.match(req).then((hit) => {

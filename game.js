@@ -19,27 +19,31 @@
     { id: 'bear',   name: '라벤더곰',   color: '#B69CF5', light: '#E6DAFF', dark: '#8B67E2' }
   ];
 
-  const S = (id, cells, w) => ({ id, cells, w, rows: Math.max.apply(null, cells.map(c => c[0])) + 1, cols: Math.max.apply(null, cells.map(c => c[1])) + 1 });
+  const S = (id, cells, w, tier) => ({ id, cells, w, tier: tier || 1, rows: Math.max.apply(null, cells.map(c => c[0])) + 1, cols: Math.max.apply(null, cells.map(c => c[1])) + 1 });
 
+  /* tier 1 = 작고 맞추기 쉬운 조각 (항상 잘 나옴)
+     tier 2 = 4칸 ㄱ·T·S자 (중간)
+     tier 3 = 5~6칸 큰 조각 (점수가 오르면 가끔)
+     tier 4 = 3×3 대형 (아주 가끔) */
   const SHAPES = [
-    S('dot',    [[0,0]], 7),
-    S('h2',     [[0,0],[0,1]], 14),
-    S('v2',     [[0,0],[1,0]], 14),
-    S('h3',     [[0,0],[0,1],[0,2]], 12),
-    S('v3',     [[0,0],[1,0],[2,0]], 12),
-    S('h4',     [[0,0],[0,1],[0,2],[0,3]], 5),
-    S('v4',     [[0,0],[1,0],[2,0],[3,0]], 5),
-    S('sq2',    [[0,0],[0,1],[1,0],[1,1]], 11),
-    S('L3',     [[0,0],[1,0],[1,1]], 8),
-    S('J3',     [[0,1],[1,0],[1,1]], 8),
-    S('L4',     [[0,0],[1,0],[2,0],[2,1]], 5),
-    S('J4',     [[0,1],[1,1],[2,1],[2,0]], 5),
-    S('T4',     [[0,0],[0,1],[0,2],[1,1]], 4),
-    S('S3',     [[0,1],[1,0],[1,1]], 4),
-    S('Z3',     [[0,0],[0,1],[1,1]], 4),
-    S('r2x3',   [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], 3.4),
-    S('r3x2',   [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], 3.4),
-    S('sq3',    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], 1.6)
+    S('dot',    [[0,0]], 10, 1),
+    S('h2',     [[0,0],[0,1]], 18, 1),
+    S('v2',     [[0,0],[1,0]], 18, 1),
+    S('h3',     [[0,0],[0,1],[0,2]], 14, 1),
+    S('v3',     [[0,0],[1,0],[2,0]], 14, 1),
+    S('sq2',    [[0,0],[0,1],[1,0],[1,1]], 16, 1),
+    S('L3',     [[0,0],[1,0],[1,1]], 11, 1),
+    S('J3',     [[0,1],[1,0],[1,1]], 11, 1),
+    S('T4',     [[0,0],[0,1],[0,2],[1,1]], 8, 2),
+    S('S3',     [[0,1],[1,0],[1,1]], 8, 2),
+    S('Z3',     [[0,0],[0,1],[1,1]], 8, 2),
+    S('h4',     [[0,0],[0,1],[0,2],[0,3]], 6, 3),
+    S('v4',     [[0,0],[1,0],[2,0],[3,0]], 6, 3),
+    S('L4',     [[0,0],[1,0],[2,0],[2,1]], 6, 3),
+    S('J4',     [[0,1],[1,1],[2,1],[2,0]], 6, 3),
+    S('r2x3',   [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], 4, 3),
+    S('r3x2',   [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], 4, 3),
+    S('sq3',    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], 2, 4)
   ];
 
   const STORE = { best: 'nyang.best.v1', coins: 'nyang.coins.v1', items: 'nyang.items.v1', played: 'nyang.played.v1' };
@@ -55,7 +59,7 @@
     combo: 0,
     bestCombo: 0,
     lines: 0,
-    items: { bomb: 1, refresh: 1 },
+    items: { bomb: 3, refresh: 3 },
     running: false,
     over: false,
     busy: false,
@@ -70,6 +74,8 @@
   const cells = [];
   let drag = null;
   let adCtx = null;
+  let previewPops = { rows: [], cols: [] };   // 지금 놓으면 터질 줄
+  let lastPopSayTs = 0;
 
   /* ---------------- DOM ---------------- */
   const $ = id => document.getElementById(id);
@@ -357,16 +363,31 @@
     return n / (SIZE * SIZE);
   }
 
+  /* 진행도 0~1 : 점수·줄이 쌓일수록 큰 조각이 조금씩 등장 */
+  function progress() {
+    const byScore = state.score / 2200;
+    const byLines = state.lines / 22;
+    return Math.max(0, Math.min(1, byScore * 0.6 + byLines * 0.4));
+  }
+
+  const TIER_RAMP = [
+    null,
+    () => 1,                       // 1: 작은 조각은 언제나
+    p => 0.30 + 0.70 * p,          // 2: ㄱ·T·S자 4칸
+    p => 0.045 + 0.62 * p * p,     // 3: 5~6칸 큰 조각
+    p => 0.004 + 0.20 * p * p      // 4: 3×3
+  ];
+
   function pickShape() {
     const f = fillRatio();
-    let total = 0;
+    const p = progress();
     const weights = SHAPES.map(s => {
-      // 보드가 빡빡할수록 큰 조각 확률을 낮춘다
-      const sizePenalty = s.cells.length <= 3 ? 1 : Math.max(0.12, 1 - f * 1.15);
-      const w = s.w * sizePenalty;
-      total += w;
-      return w;
+      const ramp = (TIER_RAMP[s.tier] || TIER_RAMP[1])(p);
+      // 보드가 빡빡할수록 큰 조각은 더 줄인다
+      const crowded = s.cells.length <= 3 ? 1 : Math.max(0.25, 1 - f * 0.85);
+      return s.w * ramp * crowded;
     });
+    const total = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * total;
     for (let i = 0; i < SHAPES.length; i++) {
       r -= weights[i];
@@ -407,18 +428,55 @@
     return false;
   }
 
+  function placeableCount(tray) {
+    return tray.filter(p => p && anyPlacement(p)).length;
+  }
+
+  /* 지금 보드에 반드시 놓을 수 있는 조각 하나 (작은 조각 우선) */
+  function pickPlaceablePiece() {
+    const tryPool = (pool) => {
+      const sh = pool.slice();
+      for (let i = sh.length - 1; i > 0; i--) { const j = rand(i + 1); const t = sh[i]; sh[i] = sh[j]; sh[j] = t; }
+      for (let i = 0; i < sh.length; i++) {
+        const cand = makePiece(sh[i]);
+        if (anyPlacement(cand)) return cand;
+      }
+      return null;
+    };
+    return tryPool(SHAPES.filter(s => s.tier === 1)) || tryPool(SHAPES);
+  }
+
   function refillTray() {
-    let tray = [];
-    for (let attempt = 0; attempt < 60; attempt++) {
-      tray = [];
-      for (let i = 0; i < 3; i++) tray.push(makePiece());
-      const fits = tray.some(anyPlacement);
-      const diverse = !(tray[0].id === tray[1].id && tray[1].id === tray[2].id);
-      if (fits && diverse) break;
+    // 1) 3개 중 최소 2개는 놓을 수 있는 트레이가 나올 때까지 뽑는다
+    let tray = null;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const cand = [makePiece(), makePiece(), makePiece()];
+      const fits = placeableCount(cand);
+      if (fits >= 2) { tray = cand; break; }
+      if (!tray || fits > placeableCount(tray)) tray = cand;
     }
-    if (!tray.some(anyPlacement)) {
-      // 그래도 안 되면 반드시 놓을 수 있는 1×1 을 하나 보장
-      tray[0] = makePiece(SHAPES[0]);
+    if (!tray) tray = [makePiece(), makePiece(), makePiece()];
+
+    // 2) 그래도 부족하면 놓을 수 있는 조각으로 교체 (최소 2개 보장)
+    for (let guard = 0; guard < 6 && placeableCount(tray) < 2; guard++) {
+      const slot = tray.findIndex(p => !anyPlacement(p));
+      if (slot < 0) break;
+      const rep = pickPlaceablePiece();
+      if (!rep) break;
+      tray[slot] = rep;
+    }
+    if (placeableCount(tray) === 0) {
+      const rep = pickPlaceablePiece();
+      if (rep) tray[0] = rep;
+    }
+
+    // 3) 똑같은 모양만 세 개는 피한다
+    if (tray[0] && tray[1] && tray[2] && tray[0].id === tray[1].id && tray[1].id === tray[2].id) {
+      const others = SHAPES.filter(s => s.id !== tray[0].id && s.tier <= 2);
+      if (others.length) {
+        const cand = makePiece(others[rand(others.length)]);
+        if (anyPlacement(cand)) tray[2] = cand;
+      }
     }
     // 색상은 트레이 안에서 최대한 겹치지 않게
     const pool = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
@@ -559,9 +617,53 @@
     setTimeout(() => boardEl.classList.remove('shake'), 360);
   }
 
-  /* ---------------- 배치 ---------------- */
+  /* ---------------- 배치 / 터질 줄 미리보기 ---------------- */
+  function clearPopTags() {
+    const tags = fxLayer.querySelectorAll('.pop-tag');
+    for (let i = 0; i < tags.length; i++) tags[i].remove();
+  }
+
   function clearPreview() {
-    for (let i = 0; i < cells.length; i++) cells[i].classList.remove('preview-ok', 'preview-bad', 'bomb-hover');
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].classList.remove('preview-ok', 'preview-bad', 'bomb-hover', 'line-pop', 'pop-now');
+    }
+    clearPopTags();
+    previewPops = { rows: [], cols: [] };
+  }
+
+  /* 이 자리에 놓으면 꽉 차서 터질 가로·세로 줄 */
+  function completedLinesWith(piece, r0, c0) {
+    const occ = state.board.slice();
+    for (let k = 0; k < piece.cells.length; k++) occ[idx(r0 + piece.cells[k][0], c0 + piece.cells[k][1])] = 1;
+    const rows = [], cols = [];
+    for (let r = 0; r < SIZE; r++) {
+      let full = true;
+      for (let c = 0; c < SIZE; c++) if (occ[idx(r, c)] == null) { full = false; break; }
+      if (full) rows.push(r);
+    }
+    for (let c = 0; c < SIZE; c++) {
+      let full = true;
+      for (let r = 0; r < SIZE; r++) if (occ[idx(r, c)] == null) { full = false; break; }
+      if (full) cols.push(c);
+    }
+    return { rows, cols };
+  }
+
+  function showPopTags(pops) {
+    clearPopTags();
+    const m = cellMetrics();
+    const b = m.rect;
+    const fx = fxLayer.getBoundingClientRect();
+    const tag = (x, y) => {
+      const s = document.createElement('span');
+      s.className = 'pop-tag';
+      s.textContent = 'POP!';
+      s.style.left = (x - fx.left) + 'px';
+      s.style.top = (y - fx.top) + 'px';
+      fxLayer.appendChild(s);
+    };
+    pops.rows.forEach(r => tag(b.left + b.width / 2, b.top + PAD + r * (m.cell + GAP) + m.cell / 2));
+    pops.cols.forEach(c => tag(b.left + PAD + c * (m.cell + GAP) + m.cell / 2, b.top + b.height / 2));
   }
 
   function previewAt(piece, r0, c0) {
@@ -574,7 +676,24 @@
       if (r < 0 || c < 0 || r >= SIZE || c >= SIZE) continue;
       cells[idx(r, c)].classList.add(ok ? 'preview-ok' : 'preview-bad');
     }
-    return ok;
+    if (!ok) return false;
+
+    // 놓으면 터지는 줄을 금빛으로 미리 보여준다
+    const pops = completedLinesWith(piece, r0, c0);
+    if (pops.rows.length || pops.cols.length) {
+      previewPops = pops;
+      pops.rows.forEach(r => { for (let c = 0; c < SIZE; c++) cells[idx(r, c)].classList.add('line-pop'); });
+      pops.cols.forEach(c => { for (let r = 0; r < SIZE; r++) cells[idx(r, c)].classList.add('line-pop'); });
+      for (let k = 0; k < piece.cells.length; k++) {
+        cells[idx(r0 + piece.cells[k][0], c0 + piece.cells[k][1])].classList.add('pop-now');
+      }
+      showPopTags(pops);
+      if (Date.now() - lastPopSayTs > 3200) {
+        lastPopSayTs = Date.now();
+        say('여기 놓으면 이 줄이 팡! 💥', 'hot');
+      }
+    }
+    return true;
   }
 
   function selectSlot(i, silent) {
@@ -598,6 +717,7 @@
       NyangSound.wrong();
       haptic(20);
       say('거기엔 자리가 없어요 🥲', 'hot');
+      clearPreview();
       return false;
     }
 
@@ -686,6 +806,25 @@
     state.coins += coinGain;
     state.runCoins += coinGain;
     saveCoins();
+
+    // 🎁 여러 줄·콤보를 내면 아이템이 다시 채워진다 (최대 9개)
+    let bonusBomb = 0, bonusRefresh = 0;
+    if (lines >= 2) bonusBomb += 1;
+    if (state.lines % 3 === 0) bonusBomb += 1;
+    if (state.combo >= 2) bonusRefresh += 1;
+    if (state.combo >= 4) bonusRefresh += 1;
+    const beforeBomb = state.items.bomb;
+    const beforeRefresh = state.items.refresh;
+    state.items.bomb = Math.min(9, state.items.bomb + bonusBomb);
+    state.items.refresh = Math.min(9, state.items.refresh + bonusRefresh);
+    if (state.items.bomb !== beforeBomb || state.items.refresh !== beforeRefresh) {
+      saveItems();
+      updateItems();
+      const got = [];
+      if (state.items.bomb !== beforeBomb) got.push('💣 +' + (state.items.bomb - beforeBomb));
+      if (state.items.refresh !== beforeRefresh) got.push('🔄 +' + (state.items.refresh - beforeRefresh));
+      toast('🎁 ' + got.join('  ') + ' 아이템!', 1600);
+    }
 
     updateScore();
     updateCombo();
@@ -786,6 +925,13 @@
   function startGame() {
     NyangSound.unlock();
     resetGame();
+
+    // 넉넉한 기본 아이템 (판을 시작할 때마다 각 3개 이상 보장)
+    let topped = false;
+    if (state.items.bomb < 3) { state.items.bomb = 3; topped = true; }
+    if (state.items.refresh < 3) { state.items.refresh = 3; topped = true; }
+    if (topped) { saveItems(); updateItems(); }
+
     refillTray();
     state.running = true;
     introScreen.classList.remove('show');
@@ -1213,6 +1359,17 @@
     }
   }
 
+  /* 선택한 조각이 (x,y) 칸에 놓일 자리를 미리 보여준다 */
+  function previewSelectedAt(x, y) {
+    if (state.selected < 0 || !state.tray[state.selected]) return;
+    const cell = pointToCell(x, y);
+    if (!cell) { clearPreview(); return; }
+    const p = state.tray[state.selected];
+    const r0 = Math.max(0, Math.min(SIZE - p.rows, cell.r - Math.floor((p.rows - 1) / 2)));
+    const c0 = Math.max(0, Math.min(SIZE - p.cols, cell.c - Math.floor((p.cols - 1) / 2)));
+    previewAt(p, r0, c0);
+  }
+
   function onBoardPointerMove(e) {
     if (state.bombArmed) {
       const cell = pointToCell(e.clientX, e.clientY);
@@ -1228,14 +1385,13 @@
       }
       return;
     }
-    if (state.selected >= 0 && state.tray[state.selected]) {
-      const cell = pointToCell(e.clientX, e.clientY);
-      if (!cell) { clearPreview(); return; }
-      const p = state.tray[state.selected];
-      const r0 = Math.max(0, Math.min(SIZE - p.rows, cell.r - Math.floor((p.rows - 1) / 2)));
-      const c0 = Math.max(0, Math.min(SIZE - p.cols, cell.c - Math.floor((p.cols - 1) / 2)));
-      previewAt(p, r0, c0);
-    }
+    previewSelectedAt(e.clientX, e.clientY);
+  }
+
+  function onBoardPointerDown(e) {
+    if (!state.running || state.over || state.busy || drag) return;
+    if (state.bombArmed) return;
+    previewSelectedAt(e.clientX, e.clientY);
   }
 
   /* ---------------- 인트로 장식 블록 ---------------- */
@@ -1289,6 +1445,7 @@
       if (!muted) NyangSound.tap();
     });
 
+    boardEl.addEventListener('pointerdown', onBoardPointerDown);
     boardEl.addEventListener('pointerup', onBoardPointerUp);
     boardEl.addEventListener('pointermove', onBoardPointerMove);
     boardEl.addEventListener('pointerleave', () => { if (!drag) clearPreview(); });
@@ -1369,6 +1526,22 @@
         for (let r = 0; r <= SIZE - p.rows; r++) for (let c = 0; c <= SIZE - p.cols; c++) if (canPlace(p, r, c)) out.push([r, c]);
         return out;
       },
+      preview(slot, r, c) {
+        const p = state.tray[slot];
+        if (!p) return null;
+        const ok = previewAt(p, r, c);
+        return { ok, rows: previewPops.rows.slice(), cols: previewPops.cols.slice() };
+      },
+      clearPreview,
+      sampleShapes(n) {
+        const out = {};
+        for (let i = 0; i < (n || 300); i++) { const s = pickShape(); out[s.id] = (out[s.id] || 0) + 1; }
+        return out;
+      },
+      setScore(v) { state.score = v; updateScore(); },
+      setLines(v) { state.lines = v; },
+      refill() { refillTray(); return placeableCount(state.tray); },
+      shapeTable: SHAPES.map(s => ({ id: s.id, cells: s.cells.length, tier: s.tier })),
       start: startGame,
       select: selectSlot,
       debug: {
@@ -1385,6 +1558,12 @@
             x: b.left + PAD + c * (m.cell + GAP) + m.cell / 2,
             y: b.top + PAD + r * (m.cell + GAP) + m.cell / 2
           };
+        },
+        setItems(bomb, refresh) {
+          state.items.bomb = bomb;
+          state.items.refresh = refresh;
+          saveItems();
+          updateItems();
         }
       }
     };

@@ -170,6 +170,22 @@ img{display:block;max-width:100%;}
 .score-card.combo.hot{animation:hotPulse .5s ease;}
 @keyframes hotPulse{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
 
+/* ---------- 규칙 안내 ---------- */
+.rule-strip{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  height:26px;padding:0 11px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,244,206,.92));
+  box-shadow:inset 0 1px 0 #fff, 0 0 0 1.5px rgba(255,209,110,.6), 0 4px 10px -8px rgba(120,90,40,.7);
+  font-size:10.5px;font-weight:800;color:#7A6A4C;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;
+}
+.rule-ico{font-size:11px;flex:0 0 auto;}
+.rule-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.rule-text b{color:#2F8C68;}
+.rule-text b.pop{color:#E8781E;}
+.rule-sub{color:#A9997A;}
+@media (max-width:380px){ .rule-sub{display:none;} }
+
 /* ---------- 냥냥 한마디 ---------- */
 .talk{
   flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;
@@ -247,6 +263,36 @@ img{display:block;max-width:100%;}
 }
 .cell.bomb-hover{background:rgba(255,170,120,.4);box-shadow:inset 0 0 0 2px rgba(240,120,60,.6);}
 .cell.hit{animation:cellHit .22s ease;}
+
+/* 놓으면 터질 줄 — 금빛으로 빛난다 */
+.cell.line-pop{
+  background:rgba(255,214,92,.5);
+  box-shadow:inset 0 0 0 2.5px rgba(255,176,32,.95), 0 0 16px rgba(255,200,70,.75);
+  animation:linePopPulse .82s ease-in-out infinite alternate;
+}
+.cell.line-pop .tile{filter:drop-shadow(0 0 9px rgba(255,205,80,.95)) brightness(1.06);}
+.cell.preview-ok.pop-now{
+  background:rgba(255,232,132,.85);
+  box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(255,170,20,.9), 0 0 20px rgba(255,200,70,1);
+  transform:scale(.97);z-index:2;
+}
+@keyframes linePopPulse{
+  0%{box-shadow:inset 0 0 0 2px rgba(255,196,60,.8), 0 0 8px rgba(255,200,70,.5);}
+  100%{box-shadow:inset 0 0 0 3px rgba(255,160,0,1), 0 0 22px rgba(255,206,80,.95);}
+}
+.pop-tag{
+  position:absolute;transform:translate(-50%,-50%) rotate(-6deg);
+  font-size:11px;font-weight:900;letter-spacing:.06em;color:#fff;
+  background:linear-gradient(180deg,#FFB43C,#FF7A2F);
+  padding:3px 8px;border-radius:99px;
+  box-shadow:0 2px 0 #D2551A, 0 0 16px rgba(255,170,60,.85), inset 0 1px 0 rgba(255,255,255,.6);
+  border:1.5px solid #fff;z-index:26;pointer-events:none;white-space:nowrap;
+  animation:popTagBob .9s ease-in-out infinite;
+}
+@keyframes popTagBob{
+  0%,100%{transform:translate(-50%,-50%) rotate(-6deg) scale(.94);}
+  50%{transform:translate(-50%,-50%) rotate(-2deg) scale(1.08);}
+}
 
 .tile{
   position:absolute;inset:0;
@@ -488,6 +534,20 @@ img{display:block;max-width:100%;}
 .play-ico{font-size:16px;transform:translateY(-1px);}
 .intro-note{margin:14px 0 0;font-size:10.5px;color:#93A79B;font-weight:800;line-height:1.4;}
 
+/* 인트로 규칙 카드 */
+.intro-rule{
+  width:100%;margin:14px 0 0;padding:9px 12px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,247,219,.92));
+  box-shadow:inset 0 1px 0 #fff, 0 2px 0 rgba(235,205,140,.45), 0 8px 18px -14px rgba(120,90,40,.9);
+  display:flex;flex-direction:column;gap:3px;text-align:left;
+}
+.intro-rule .ir-row{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#6B5B42;letter-spacing:-.02em;line-height:1.35;}
+.intro-rule .ir-emoji{font-size:13px;flex:0 0 auto;}
+.intro-rule b{color:#2F8C68;}
+.intro-rule b.pop{color:#E8781E;font-size:14px;}
+.intro-rule .ir-sub{font-size:10.5px;color:#A08E72;padding-left:20px;line-height:1.35;}
+.intro-rule .ir-sub b{color:#C88A2A;}
+
 /* 인트로 하단 떠다니는 모찌 블록 */
 .intro-blocks{
   position:absolute;left:0;right:0;bottom:calc(var(--safe-bottom) + 18px);
@@ -621,6 +681,10 @@ img{display:block;max-width:100%;}
   .talk-avatar{width:28px;height:28px;border-radius:10px;}
   .talk-bubble{height:30px;font-size:10.5px;}
   .tray{height:78px;gap:7px;}
+  .rule-strip{height:22px;font-size:9.5px;border-radius:10px;}
+  .intro-rule{margin-top:10px;padding:7px 10px;}
+  .intro-rule .ir-row{font-size:11.5px;}
+  .intro-rule .ir-sub{font-size:9.5px;}
   .items{height:42px;gap:6px;}
   .item-btn{border-radius:13px;font-size:11.5px;}
   .item-btn.tiny{flex:0 0 40px;}
@@ -652,4 +716,7 @@ img{display:block;max-width:100%;}
 }
 @media (max-height: 620px){
   .talk{display:none;}
+}
+@media (max-height: 560px){
+  .rule-strip{display:none;}
 }

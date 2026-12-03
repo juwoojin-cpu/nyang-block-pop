@@ -63,6 +63,11 @@
         </div>
       </section>
 
+      <div class="rule-strip" id="ruleStrip" role="note">
+        <span class="rule-ico">💡</span>
+        <span class="rule-text"><b>가로·세로 8칸</b> 꽉 채우면 <b class="pop">펑!</b><span class="rule-sub"> · 색깔 상관없어요</span></span>
+      </div>
+
       <section class="talk" id="talkBar" aria-live="polite">
         <span class="talk-avatar"><img src="assets/mascot-sm.jpg" alt="" /></span>
         <span class="talk-bubble" id="talkText">블록을 끌어다 놓아봐요!</span>
@@ -80,12 +85,12 @@
         <button class="item-btn" id="bombBtn" type="button">
           <span class="item-emoji">💣</span>
           <span class="item-name">냥폭탄</span>
-          <span class="item-count" id="bombCount">1</span>
+          <span class="item-count" id="bombCount">3</span>
         </button>
         <button class="item-btn" id="refreshBtn" type="button">
           <span class="item-emoji">🔄</span>
           <span class="item-name">블록 새로고침</span>
-          <span class="item-count" id="refreshCount">1</span>
+          <span class="item-count" id="refreshCount">3</span>
         </button>
         <button class="item-btn tiny" id="hintBtn" type="button" aria-label="도움말">
           <span class="item-emoji">❔</span>
@@ -106,6 +111,11 @@
         </div>
         <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">블록 팝!</span></h1>
         <p class="tagline">말랑모찌 블록을 맞춰서<br />한 줄 가~득! 톡 터뜨려요</p>
+
+        <div class="intro-rule">
+          <div class="ir-row"><span class="ir-emoji">💡</span><span><b>가로·세로 한 줄(8칸)</b>을 꽉 채우면 <b class="pop">펑!</b> 터져요</span></div>
+          <div class="ir-sub">색깔은 상관없어요 · 놓기 전에 <b>터질 줄이 금빛으로 빛나요</b></div>
+        </div>
 
         <div class="intro-stats">
           <div><span class="k">BEST</span><span class="v" id="introBest">0</span></div>
@@ -168,9 +178,10 @@
         <ul>
           <li><b>끌어서 놓기</b> — 조각을 손가락으로 끌면 위로 살짝 떠서, 놓일 자리가 반짝여요.</li>
           <li><b>톡톡 놓기</b> — 조각을 한 번 톡! 고르고 보드를 톡! 하면 놓여요.</li>
-          <li><b>한 줄 완성</b> — 가로/세로 8칸을 가득 채우면 팡! 터지고 점수가 쌓여요.</li>
+          <li><b>한 줄 완성</b> — 가로/세로 <b>8칸</b>을 가득 채우면 팡! 터지고 점수가 쌓여요. 색깔은 상관없어요.</li>
+          <li><b>터질 줄 미리보기</b> — 조각을 들고 움직이면, 놓았을 때 터질 줄이 <b>금빛</b>으로 빛나고 <b>POP!</b> 이 떠요.</li>
           <li><b>콤보</b> — 연속으로 터뜨리면 배수 점수, 3콤보부터 <b>FEVER</b>!</li>
-          <li><b>💣 냥폭탄</b> — 3×3 칸을 한 번에 터뜨려요. <b>🔄 새로고침</b> — 트레이 3개 교체.</li>
+          <li><b>💣 냥폭탄</b> — 3×3 칸을 한 번에 터뜨려요. <b>🔄 새로고침</b> — 트레이 3개 교체. 시작할 때 각 3개!</li>
         </ul>
         <button class="btn primary" id="helpCloseBtn" type="button">냥! 알겠어요</button>
       </div>
