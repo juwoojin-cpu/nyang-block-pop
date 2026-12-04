@@ -1,14 +1,14 @@
 /* =========================================================
-   🐱 냥냥 블록 팝! — sw.js (오프라인 캐시)
+   🐱 냥냥 타일 팝! — sw.js (오프라인 캐시)
    게임 한 판은 비행기 모드에서도 돌아가도록 앱 셸을 캐시합니다.
    새 버전을 배포할 때는 CACHE_VERSION 숫자를 올려주세요.
    ========================================================= */
-const CACHE_VERSION = 'nyang-block-pop-v1.2.0';
+const CACHE_VERSION = 'nyang-block-pop-v2.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './game.js',
+  './styles.css?v=2.0.0',
+  './game.js?v=2.0.0',
   './sound.js',
   './ads-config.js',
   './manifest.json',

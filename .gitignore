@@ -2,6 +2,8 @@
 tests/
 preview-home.png
 preview-play.png
+preview-tile-home.png
+preview-tile-play.png
 
 # OS / 에디터
 .DS_Store

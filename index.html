@@ -4,16 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#CDF6E4" />
-<meta name="description" content="치즈냥·흰댕댕이·분홍토끼 모찌 블록을 맞춰 터뜨리는 귀여운 8×8 퍼즐 게임, 냥냥 블록 팝!" />
-<title>🐱 냥냥 블록 팝! · Nyang Block Pop</title>
+<meta name="description" content="쌓인 냥이 타일에서 같은 냥이 3마리를 모아 팡! 터뜨리는 귀여운 타일 매치 퍼즐, 냥냥 타일 팝!" />
+<title>🐱 냥냥 타일 팝! · Nyang Tile Pop</title>
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/png" href="assets/icon-192.png" />
 <link rel="apple-touch-icon" href="assets/icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="냥냥 블록 팝" />
-<link rel="stylesheet" href="styles.css" />
+<meta name="apple-mobile-web-app-title" content="냥냥 타일 팝" />
+<link rel="stylesheet" href="styles.css?v=2.0.0" />
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true">
@@ -33,67 +33,65 @@
       <header class="topbar">
         <div class="brand">
           <span class="brand-badge"><img src="assets/mascot-sm.jpg" alt="" /></span>
-          <span class="brand-text">냥냥 블록 팝!</span>
+          <span class="brand-text">냥냥 타일 팝!</span>
         </div>
         <div class="top-actions">
           <button class="coin-pill" id="coinPill" type="button" aria-label="보유 코인">
             <span class="coin-ico">🪙</span><span id="coinValue">0</span>
           </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="게임 방법">❔</button>
           <button class="icon-btn" id="soundBtn" type="button" aria-label="소리 켜기/끄기" aria-pressed="true">
             <span id="soundIcon">🔊</span>
           </button>
         </div>
       </header>
 
-      <section class="scorebar" aria-label="점수">
-        <div class="score-card main">
-          <span class="score-label">SCORE</span>
-          <span class="score-value" id="scoreValue">0</span>
+      <section class="hud" aria-label="진행 상황">
+        <div class="hud-card stage-card">
+          <span class="hud-k">STAGE</span>
+          <span class="hud-v" id="stageValue">1</span>
         </div>
-        <div class="score-card best">
-          <span class="score-label">BEST</span>
-          <span class="score-value sm" id="bestValue">0</span>
+        <div class="hud-card score-card">
+          <span class="hud-k">SCORE</span>
+          <span class="hud-v" id="scoreValue">0</span>
         </div>
-        <div class="score-card combo" id="comboCard">
-          <span class="score-label">COMBO</span>
-          <div class="combo-row">
-            <span class="score-value sm" id="comboValue">×0</span>
-            <div class="combo-meter"><span id="comboFill"></span></div>
-          </div>
+        <div class="hud-card left-card">
+          <span class="hud-k">남은 타일</span>
+          <span class="hud-v sm" id="leftValue">9</span>
         </div>
       </section>
 
-      <div class="rule-strip" id="ruleStrip" role="note">
+      <div class="progress"><span id="progFill"></span></div>
+
+      <div class="rule-strip" role="note">
         <span class="rule-ico">💡</span>
-        <span class="rule-text"><b>가로·세로 8칸</b> 꽉 채우면 <b class="pop">펑!</b><span class="rule-sub"> · 색깔 상관없어요</span></span>
+        <span class="rule-text">같은 냥이 <b>3마리</b> 모으면 <b class="pop">팡!</b><span class="rule-sub"> · 가려진 타일은 어두워요</span></span>
       </div>
 
-      <section class="talk" id="talkBar" aria-live="polite">
-        <span class="talk-avatar"><img src="assets/mascot-sm.jpg" alt="" /></span>
-        <span class="talk-bubble" id="talkText">블록을 끌어다 놓아봐요!</span>
-      </section>
-
       <main class="board-wrap" id="boardWrap">
-        <div class="board" id="board" role="grid" aria-label="8x8 냥냥 블록 보드"></div>
+        <div class="tile-board" id="tileBoard" role="grid" aria-label="쌓인 냥이 타일"></div>
         <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
-        <div class="fever-banner" id="feverBanner" aria-hidden="true">🔥 FEVER! 🔥</div>
       </main>
 
-      <section class="tray" id="tray" aria-label="블록 트레이"></section>
+      <section class="hold" id="holdRow" aria-label="임시 대기칸" hidden>
+        <span class="hold-label">🧺 임시칸</span>
+        <div class="hold-slots" id="holdSlots"></div>
+      </section>
+
+      <section class="tray" id="tray" aria-label="7칸 바구니"></section>
 
       <section class="items" aria-label="아이템">
-        <button class="item-btn" id="bombBtn" type="button">
-          <span class="item-emoji">💣</span>
-          <span class="item-name">냥폭탄</span>
-          <span class="item-count" id="bombCount">3</span>
+        <button class="item-btn" id="undoBtn" type="button">
+          <span class="item-emoji">↩️</span><span class="item-name">되돌리기</span>
+          <span class="item-count" id="undoCount">3</span>
         </button>
-        <button class="item-btn" id="refreshBtn" type="button">
-          <span class="item-emoji">🔄</span>
-          <span class="item-name">블록 새로고침</span>
-          <span class="item-count" id="refreshCount">3</span>
+        <button class="item-btn" id="holdBtn" type="button">
+          <span class="item-emoji">🧺</span><span class="item-name">3칸 빼기</span>
+          <span class="item-count" id="holdCount">2</span>
         </button>
-        <button class="item-btn tiny" id="hintBtn" type="button" aria-label="도움말">
-          <span class="item-emoji">❔</span>
+        <button class="item-btn" id="shuffleBtn" type="button">
+          <span class="item-emoji">🔀</span><span class="item-name">섞기</span>
+          <span class="item-count" id="shuffleCount">2</span>
         </button>
       </section>
 
@@ -109,51 +107,66 @@
           <span class="sticker-star b">✧</span>
           <span class="sticker-star c">✦</span>
         </div>
-        <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">블록 팝!</span></h1>
-        <p class="tagline">말랑모찌 블록을 맞춰서<br />한 줄 가~득! 톡 터뜨려요</p>
+        <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">타일 팝!</span></h1>
+        <p class="tagline">쌓인 냥이 타일을 톡톡 눌러<br />같은 냥이 <b>3마리</b> 모으면 팡!</p>
 
         <div class="intro-rule">
-          <div class="ir-row"><span class="ir-emoji">💡</span><span><b>가로·세로 한 줄(8칸)</b>을 꽉 채우면 <b class="pop">펑!</b> 터져요</span></div>
-          <div class="ir-sub">색깔은 상관없어요 · 놓기 전에 <b>터질 줄이 금빛으로 빛나요</b></div>
+          <div class="ir-row"><span class="ir-emoji">👆</span><span>열린 타일을 톡! → 아래 <b>7칸 바구니</b>로 쏙</span></div>
+          <div class="ir-row"><span class="ir-emoji">💥</span><span>같은 냥이 <b class="pop">3마리</b>가 모이면 팡! 터져요</span></div>
+          <div class="ir-row"><span class="ir-emoji">🏁</span><span>보드의 타일을 <b>다 지우면</b> 다음 스테이지!</span></div>
         </div>
 
         <div class="intro-stats">
-          <div><span class="k">BEST</span><span class="v" id="introBest">0</span></div>
+          <div><span class="k">최고 스테이지</span><span class="v" id="introBest">1</span></div>
           <div><span class="k">COIN</span><span class="v" id="introCoin">0</span></div>
         </div>
 
         <button class="play-btn" id="playBtn" type="button">
           <span class="play-ico">▶</span> 시작하기
         </button>
-
         <p class="intro-note">🔊 소리는 첫 터치에 켜져요 · 무음 모드는 상단 버튼</p>
       </div>
       <div class="intro-blocks" id="introBlocks" aria-hidden="true"></div>
+    </section>
+
+    <!-- ===== 스테이지 클리어 ===== -->
+    <section class="screen clear" id="clearScreen">
+      <div class="go-card clear-card">
+        <div class="go-mascot"><img src="assets/mascot-sm.jpg" alt="" /></div>
+        <h2 class="go-title clear-title">스테이지 클리어!</h2>
+        <p class="go-sub" id="clearSub">냥이 타일을 다 치웠어요</p>
+        <div class="clear-stats">
+          <div><span class="k">스테이지</span><span class="v" id="clearStage">1</span></div>
+          <div><span class="k">점수</span><span class="v" id="clearScore">0</span></div>
+          <div><span class="k">코인</span><span class="v" id="clearCoins">+0</span></div>
+        </div>
+        <button class="btn primary" id="nextBtn" type="button">다음 스테이지 ▶</button>
+        <button class="btn ghost" id="clearHomeBtn" type="button">홈으로</button>
+      </div>
     </section>
 
     <!-- ===== 게임오버 ===== -->
     <section class="screen gameover" id="gameOverScreen">
       <div class="go-card">
         <div class="go-mascot"><img src="assets/mascot-sm.jpg" alt="" /></div>
-        <h2 class="go-title">냥… 자리가 없어요!</h2>
-        <p class="go-sub">블록이 가득 찼어요. 한 번 더 해볼까요?</p>
+        <h2 class="go-title">냥… 바구니가 가득!</h2>
+        <p class="go-sub">7칸이 다 찼어요. 한 번 더 해볼까요?</p>
         <div class="go-score">
-          <span class="k">이번 점수</span>
+          <span class="k">스테이지 <b id="overStage">1</b> · 점수</span>
           <span class="v" id="finalScore">0</span>
           <span class="best-line" id="finalBest">최고 점수 0</span>
         </div>
-        <div class="go-coins">🪙 획득 코인 <b id="finalCoins">+0</b></div>
-        <button class="btn reward" id="continueBtn" type="button">🎬 광고 보고 한 번 더 이어하기</button>
-        <button class="btn primary" id="retryBtn" type="button">다시 하기</button>
+        <button class="btn reward" id="continueBtn" type="button">🎬 광고 보고 부활하기</button>
+        <button class="btn primary" id="retryBtn" type="button">다시 도전</button>
         <button class="btn ghost" id="homeBtn" type="button">홈으로</button>
-        <p class="go-note" id="continueNote">이어하기는 게임당 1번! 하단 3줄을 비워드려요</p>
+        <p class="go-note" id="continueNote">부활하면 바구니 3칸을 임시칸으로 옮겨드려요</p>
       </div>
     </section>
 
     <!-- ===== 광고(리워드) 모달 ===== -->
     <div class="modal-wrap" id="adModal" aria-hidden="true">
       <div class="modal-card">
-        <div class="ad-stage" id="adStage">
+        <div class="ad-stage">
           <div class="ad-demo">
             <div class="ad-demo-badge">AD</div>
             <div class="ad-demo-emoji" id="adEmoji">🎬</div>
@@ -174,14 +187,14 @@
     <!-- ===== 도움말 ===== -->
     <div class="modal-wrap" id="helpModal" aria-hidden="true">
       <div class="modal-card help">
-        <h3>🐾 냥냥 블록 팝 사용법</h3>
+        <h3>🐾 냥냥 타일 팝 사용법</h3>
         <ul>
-          <li><b>끌어서 놓기</b> — 조각을 손가락으로 끌면 위로 살짝 떠서, 놓일 자리가 반짝여요.</li>
-          <li><b>톡톡 놓기</b> — 조각을 한 번 톡! 고르고 보드를 톡! 하면 놓여요.</li>
-          <li><b>한 줄 완성</b> — 가로/세로 <b>8칸</b>을 가득 채우면 팡! 터지고 점수가 쌓여요. 색깔은 상관없어요.</li>
-          <li><b>터질 줄 미리보기</b> — 조각을 들고 움직이면, 놓았을 때 터질 줄이 <b>금빛</b>으로 빛나고 <b>POP!</b> 이 떠요.</li>
-          <li><b>콤보</b> — 연속으로 터뜨리면 배수 점수, 3콤보부터 <b>FEVER</b>!</li>
-          <li><b>💣 냥폭탄</b> — 3×3 칸을 한 번에 터뜨려요. <b>🔄 새로고침</b> — 트레이 3개 교체. 시작할 때 각 3개!</li>
+          <li><b>톡! 눌러 담기</b> — 냥이 타일을 누르면 아래 <b>7칸 바구니</b>로 날아가요.</li>
+          <li><b>3마리 모으면 팡!</b> — 바구니에서 같은 냥이 3마리가 모이면 자동으로 터져요.</li>
+          <li><b>가려진 타일</b> — 위에 타일이 덮인 곳은 <b>어둡게</b> 보여요. 위층부터 치우면 아래가 열려요.</li>
+          <li><b>바구니 7칸이 가득</b> 차면 게임 오버! 광고를 보면 3칸을 <b>임시칸</b>으로 옮겨 이어갈 수 있어요.</li>
+          <li><b>아이템</b> — ↩️ 되돌리기 · 🧺 3칸 빼기(임시칸) · 🔀 섞기. 다 쓰면 광고로 충전!</li>
+          <li><b>클리어</b> — 보드의 타일을 다 지우면 다음 스테이지로. 갈수록 층과 냥이가 늘어나요.</li>
         </ul>
         <button class="btn primary" id="helpCloseBtn" type="button">냥! 알겠어요</button>
       </div>
@@ -193,6 +206,6 @@
 
 <script src="ads-config.js"></script>
 <script src="sound.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=2.0.0"></script>
 </body>
 </html>

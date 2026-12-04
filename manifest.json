@@ -1,8 +1,8 @@
 {
   "id": "nyang-block-pop",
-  "name": "🐱 냥냥 블록 팝! — Nyang Block Pop",
-  "short_name": "냥냥 블록 팝",
-  "description": "치즈냥·흰댕댕이·분홍토끼 모찌 블록을 맞춰 터뜨리는 귀여운 8×8 퍼즐 게임",
+  "name": "🐱 냥냥 타일 팝! — Nyang Tile Pop",
+  "short_name": "냥냥 타일 팝",
+  "description": "쌓인 냥이 타일에서 같은 냥이 3마리를 모아 팡! 터뜨리는 귀여운 타일 매치 퍼즐 게임",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",
