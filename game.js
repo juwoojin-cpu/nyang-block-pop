@@ -64,8 +64,75 @@
     slowFactor: 0.42,
     slowDrops: 5,
     maxHearts: 3,         // 목숨(하트) 개수 — 빗나갈 때마다 1개씩
-    cameraLag: 5.2
+    cameraLag: 5.2,
+
+    /* --- 🔥 고층 난이도 커브 (v4.2.0) ---
+       층수 = 쌓인 냥이 수. 각 값은 '기본값 대비 배율'. */
+    speedStep: 0.35,      // 5층마다 크레인 속도 +35%  (5층 1.35 / 10층 1.70 / 15층 2.05 / 20층 2.40)
+    speedMax: 2.45,       // 크레인 속도 배율 상한
+    sizeStart: 6,         // 6층부터 냥이가 조금씩 작아진다
+    sizeStep: 0.018,      // 층당 축소율
+    sizeMin: 0.82,        // 최소 크기 (82%)
+    ampStart: 6,          // 6층부터 크레인 왕복 폭이 넓어진다
+    ampStep: 0.014,
+    ampMax: 1.30,
+    leanStart: 10,        // 10층부터 편심 착지 기울기 가중치 상승
+    leanStep: 0.03,
+    leanMax: 1.45,
+    windStep: 0.06,       // 10층부터 고층 흔들림(돌풍) 강도 0→1
+    windAmp: 0.022        // 돌풍 최대 흔들림(rad) ≈ 1.3°
   };
+
+  /** 층수 n 에서의 난이도 배율 묶음 */
+  function diffAt(n) {
+    const f = Math.max(0, Math.floor(n || 0));
+    const step = Math.floor(f / 5);
+    const speedMul = Math.min(CFG.speedMax, 1 + step * CFG.speedStep);
+    const sizeMul = f < CFG.sizeStart
+      ? 1
+      : clamp(1 - (f - CFG.sizeStart + 1) * CFG.sizeStep, CFG.sizeMin, 1);
+    const ampMul = f < CFG.ampStart
+      ? 1
+      : clamp(1 + (f - CFG.ampStart + 1) * CFG.ampStep, 1, CFG.ampMax);
+    const leanMul = f < CFG.leanStart
+      ? 1
+      : clamp(1 + (f - CFG.leanStart + 1) * CFG.leanStep, 1, CFG.leanMax);
+    const wind = f < CFG.leanStart
+      ? 0
+      : clamp((f - CFG.leanStart + 1) * CFG.windStep, 0, 1);
+    return {
+      floor: f, step: step, level: clamp(step + 1, 1, 5),
+      speedMul: speedMul, sizeMul: sizeMul, ampMul: ampMul, leanMul: leanMul, wind: wind,
+      craneAmp: CFG.craneAmp * ampMul
+    };
+  }
+  /** 지금 화면에서 실제로 도는 크레인 각속도(rad/s) — 🐢 슬로우 반영 */
+  function craneSpeedNow() {
+    return CFG.craneSpeed * diffAt(S.blocks.length).speedMul * (S.slowLeft > 0 ? CFG.slowFactor : 1);
+  }
+
+  /* 5층 단위 돌파 알림 */
+  const MILESTONE = {
+    5:  '🔥 5층 돌파! 크레인 속도 UP!',
+    10: '⚡ 10층! 냥이 축소 & 강풍 주의!',
+    15: '🌀 15층! 속도·기울기 한층 더!',
+    20: '🔥 20층! 최고 난이도!'
+  };
+  function floorLabel(f) {
+    return MILESTONE[f] || `👑 ${f}층! 최고 난이도 돌파!`;
+  }
+  /** prev → next 로 층이 늘 때 5의 배수를 지나면 알린다 */
+  function checkFloorMilestone(prev, next) {
+    for (let f = Math.ceil((prev + 1) / 5) * 5; f <= next; f += 5) {
+      toast(floorLabel(f), 1900);
+      addFloat(floorLabel(f), S.topX, screenToWorldY(H * 0.16), '#F0713C', 14, 1.3);
+      addRing(sx(S.topX), sy(S.topY), '#FFC46B', 12, 110, 0.6);
+      addParticles(sx(S.topX), sy(S.topY), 12, '#FFD98A', 190, 'star');
+      sfx('fever');
+      S.shake = Math.max(S.shake, 4);
+      S.milestone = f;
+    }
+  }
 
   const KEY = { best: 'nyang.tower.best', bestFloor: 'nyang.tower.bestFloor' };
   const BANDS = [
@@ -82,6 +149,7 @@
     score: 0, best: 0, bestFloor: 0, combo: 0, maxCombo: 0,
     perfects: 0, drops: 0, misses: 0,
     hearts: 3,
+    milestone: 0, wind: 0,
     blocks: [], savedBlocks: [],
     lean: 0, angle: 0, angVel: 0, warned: false,
     falling: null, debris: [], fx: [], floats: [],
@@ -113,7 +181,8 @@
     helpModal: $('helpModal'), helpBtn: $('helpBtn'), helpClose: $('helpCloseBtn'),
     soundBtn: $('soundBtn'), soundIcon: $('soundIcon'),
     playBtn: $('playBtn'), toast: $('toast'), adBanner: $('adBanner'),
-    hearts: $('hearts'), overTitle: $('overTitle')
+    hearts: $('hearts'), overTitle: $('overTitle'),
+    diffChip: $('diffChip'), diffLevel: $('diffLevel'), diffSpeed: $('diffSpeed')
   };
 
   let W = 390, H = 620, DPR = 1;
@@ -208,6 +277,24 @@
     const cls = a > 0.72 ? 'danger' : a > 0.42 ? 'warn' : '';
     el.tiltMarker.className = 'tilt-marker' + (cls ? ' ' + cls : '');
     el.tiltDeg.className = 'tilt-deg' + (cls ? ' ' + cls : '');
+
+    /* 🔥 난이도 표시 (LV · SPD) */
+    if (el.diffChip) {
+      const d = diffAt(floor);
+      const slowed = S.slowLeft > 0;
+      const spd = d.speedMul * (slowed ? CFG.slowFactor : 1);
+      const lvTxt = 'LV ' + d.level;
+      const spdTxt = (slowed ? '🐢 ' : '') + 'SPD x' + spd.toFixed(2);
+      if (hudCache.diffLv !== lvTxt) { el.diffLevel.textContent = lvTxt; hudCache.diffLv = lvTxt; }
+      if (hudCache.diffSpd !== spdTxt) { el.diffSpeed.textContent = spdTxt; hudCache.diffSpd = spdTxt; }
+      const badgeCls = slowed ? 'slow' : d.speedMul >= 1.7 ? 'hot' : d.speedMul > 1 ? 'up' : '';
+      if (hudCache.diffBadge !== badgeCls) {
+        el.diffChip.className = 'diff-chip' + (badgeCls ? ' ' + badgeCls : '');
+        hudCache.diffBadge = badgeCls;
+      }
+      const label = '난이도 ' + lvTxt + ', 크레인 속도 x' + spd.toFixed(2) + (slowed ? ' (슬로우)' : '');
+      if (hudCache.diffLabel !== label) { el.diffChip.setAttribute('aria-label', label); hudCache.diffLabel = label; }
+    }
   }
 
   /* --- ❤️ 하트(목숨) 표시 --- */
@@ -359,6 +446,7 @@
     S.falling = null; S.debris = []; S.fx = []; S.floats = [];
     S.items = { magnet: 3, level: 2, slow: 2 };
     S.magnetArmed = false; S.slowLeft = 0; S.reviveUsed = false;
+    S.milestone = 0; S.wind = 0;
     S.hearts = CFG.maxHearts;
     S.finalFloor = 0; S.reason = '';
     S.cam.x = 0; S.cam.y = 0; S.shake = 0; S.topX = 0; S.topY = 0;
@@ -410,7 +498,7 @@
 
   /* ============================ 11. 낙하 & 착지 ============================ */
   function craneWorldX() {
-    return S.topX + Math.sin(S.crane.phase) * CFG.craneAmp;
+    return S.topX + Math.sin(S.crane.phase) * diffAt(S.blocks.length).craneAmp;
   }
 
   function dropCat(overrideX, forcePerfect) {
@@ -425,7 +513,8 @@
       updateItems();
       addRing(sx(wx), sy(craneWorldY()), '#8CC8FF', 8, 58, 0.5);
     }
-    const b = { w: CFG.blockW, h: CFG.blockH, type: S.crane.cat };
+    const sz = diffAt(S.blocks.length).sizeMul;   // 고층일수록 냥이가 작다
+    const b = { w: CFG.blockW * sz, h: CFG.blockH * sz, type: S.crane.cat };
     S.falling = {
       wx, wy: craneWorldY(), vy: 40, w: b.w, h: b.h, type: b.type,
       rot: rnd(-0.06, 0.06), spin: rnd(-0.4, 0.4), forcePerfect: fp
@@ -455,8 +544,10 @@
       ly: by, w: f.w, h: f.h, type: f.type,
       pop: 1, blink: rnd(0.4, 3.2), seed: rnd(0, 100)
     };
+    const prevFloor = S.blocks.length;
     S.blocks.push(block);
     S.falling = null;
+    const dNow = diffAt(S.blocks.length);
 
     const bp = localToWorld(block.lx, block.ly);
     const px = sx(bp.x), py = sy(bp.y + block.h / 2);
@@ -478,9 +569,9 @@
       if (S.combo >= 3) sfx('fever');
     } else {
       S.combo = 0;
-      const leanAdd = top ? dxWorld * CFG.leanPerPx : (f.wx / CFG.platformHalf) * 0.045;
+      const leanAdd = (top ? dxWorld * CFG.leanPerPx : (f.wx / CFG.platformHalf) * 0.045) * dNow.leanMul;
       S.lean += clamp(leanAdd, -0.075, 0.075);
-      S.angVel += clamp(dxWorld, -50, 50) * 0.0028;
+      S.angVel += clamp(dxWorld, -50, 50) * 0.0028 * (1 + (dNow.leanMul - 1) * 0.5);
       S.score += 10 + S.blocks.length * 2;
       addFloat('+' + fmt(10 + S.blocks.length * 2), bp.x, bp.y + block.h * 0.62 + 8, '#FFFFFF', 13, 0.7);
       addParticles(px, py, 6, CATS[block.type].patch, 120, 'dot');
@@ -488,6 +579,7 @@
       sfx('place');
     }
     if (S.blocks.length > S.bestFloor) S.bestFloor = S.blocks.length;
+    checkFloorMilestone(prevFloor, S.blocks.length);
     updateItems(); updateCombo(); updateHUD();
     if (S.score > S.best) { S.best = S.score; }
     if (!S.collapsing && Math.abs(S.angle) > CFG.maxTilt) collapse('tilt');
@@ -612,7 +704,12 @@
   /* ============================ 13. 업데이트 ============================ */
   function updateTilt(dt) {
     if (!S.blocks.length) S.lean = 0;
-    const target = clamp(S.lean, -0.46, 0.46);
+    // 🌀 고층 돌풍: 아주 미세하게 탑을 흔든다 (기울기 누적과 별개, 실력으로 버틸 수 있는 폭)
+    const dW = diffAt(S.blocks.length);
+    S.wind = dW.wind > 0
+      ? Math.sin(S.time * 2.05 + Math.sin(S.time * 0.63) * 1.7) * CFG.windAmp * dW.wind
+      : 0;
+    const target = clamp(S.lean + S.wind, -0.46, 0.46);
     const w = CFG.wobble;
     const acc = (target - S.angle) * w * w - S.angVel * 2 * CFG.wobbleDamp * w;
     S.angVel += acc * dt;
@@ -681,7 +778,7 @@
     }
     if (!S.running) { updateCamera(dt); return; }
 
-    S.crane.phase += dt * CFG.craneSpeed * (S.slowLeft > 0 ? CFG.slowFactor : 1);
+    S.crane.phase += dt * craneSpeedNow();
     updateTilt(dt);
     if (S.collapsing) return;
     if (S.falling) updateFalling(dt);
@@ -1110,7 +1207,7 @@
     g.lineWidth = 2;
     g.setLineDash([4, 5]);
     g.beginPath();
-    g.ellipse(px, py - 2, CFG.blockW * 0.20, CFG.blockW * 0.075, 0, 0, TAU);
+    g.ellipse(px, py - 2, top.w * 0.20, top.w * 0.075, 0, 0, TAU);
     g.stroke();
     g.setLineDash([]);
     g.strokeStyle = 'rgba(47,192,138,.85)';
@@ -1125,11 +1222,13 @@
   /* ============================ 18. 조준 가이드 / 낙하 / 크레인 ============================ */
   function drawAim(g) {
     if (!S.running || S.falling || S.paused) return;
+    const sz = diffAt(S.blocks.length).sizeMul;
+    const cw = CFG.blockW * sz, chh = CFG.blockH * sz;
     const wx = craneWorldX();
     const px = sx(wx);
     if (px < -60 || px > W + 60) return;
     const surfY = sy(surfaceY(wx));
-    const catY = craneScreenY() + CFG.blockH * 0.55;
+    const catY = craneScreenY() + chh * 0.55;
 
     const top = topBlock();
     const topX = top ? localToWorld(top.lx, top.ly).x : 0;
@@ -1150,7 +1249,7 @@
 
     // 착지 지점
     g.beginPath();
-    g.ellipse(px, surfY, CFG.blockW * 0.44, CFG.blockW * 0.15, 0, 0, TAU);
+    g.ellipse(px, surfY, cw * 0.44, cw * 0.15, 0, 0, TAU);
     g.stroke();
     g.fillStyle = miss ? 'rgba(255,120,120,.18)' : perfect ? 'rgba(120,240,190,.24)' : 'rgba(255,255,255,.20)';
     g.fill();
@@ -1158,7 +1257,7 @@
     // 고스트
     g.globalAlpha = perfect ? 0.34 : 0.20;
     g.lineWidth = 2;
-    roundRect(g, px - CFG.blockW / 2, surfY - CFG.blockH, CFG.blockW, CFG.blockH, CFG.blockW * 0.4);
+    roundRect(g, px - cw / 2, surfY - chh, cw, chh, cw * 0.4);
     g.stroke();
 
     if (miss) {
@@ -1189,6 +1288,8 @@
 
   function drawCrane(g) {
     if (!S.running || S.over) return;
+    const dw = diffAt(S.blocks.length);
+    const cw = CFG.blockW * dw.sizeMul, chh = CFG.blockH * dw.sizeMul;
     const wx = craneWorldX();
     const px = sx(wx);
     const cy = craneScreenY();
@@ -1200,7 +1301,7 @@
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(px, cloudY + 12);
-    g.lineTo(px, cy - CFG.blockH * 0.5);
+    g.lineTo(px, cy - chh * 0.5);
     g.stroke();
 
     // 크레인 구름
@@ -1215,22 +1316,22 @@
     if (S.magnetArmed) {
       g.save();
       g.globalAlpha = 0.55 + 0.35 * Math.sin(S.time * 8);
-      const rg = g.createRadialGradient(px, cy + bob - CFG.blockH * 0.5, 4, px, cy + bob - CFG.blockH * 0.5, CFG.blockW * 0.9);
+      const rg = g.createRadialGradient(px, cy + bob - chh * 0.5, 4, px, cy + bob - chh * 0.5, cw * 0.9);
       rg.addColorStop(0, 'rgba(140,200,255,.75)');
       rg.addColorStop(1, 'rgba(140,200,255,0)');
       g.fillStyle = rg;
       g.beginPath();
-      g.arc(px, cy + bob - CFG.blockH * 0.5, CFG.blockW * 0.9, 0, TAU);
+      g.arc(px, cy + bob - chh * 0.5, cw * 0.9, 0, TAU);
       g.fill();
       g.restore();
     }
-    drawMochi(g, px, cy + bob, CFG.blockW, CFG.blockH, S.crane.cat, 'happy', -0.04, 1.7);
+    drawMochi(g, px, cy + bob, cw, chh, S.crane.cat, 'happy', -0.04, 1.7);
 
     if (S.slowLeft > 0) {
       g.fillStyle = 'rgba(60,110,90,.72)';
       g.font = '900 10px -apple-system, sans-serif';
       g.textAlign = 'center';
-      g.fillText('🐢 ' + S.slowLeft, px, cy + CFG.blockH * 0.78);
+      g.fillText('🐢 ' + S.slowLeft, px, cy + chh * 0.78);
     }
     g.restore();
   }
@@ -1581,6 +1682,13 @@
         updateHUD(true);
       },
       forceCollapse: () => collapse('tilt'),
+      diff: () => diffAt(S.blocks.length),
+      diffAt: (n) => diffAt(n),
+      speedNow: () => craneSpeedNow(),
+      craneAmpNow: () => diffAt(S.blocks.length).craneAmp,
+      wind: () => S.wind,
+      milestone: () => S.milestone,
+      reset: () => { resetGame(); },
       items: () => S.items,
       angle: () => S.angle,
       hearts: () => S.hearts,

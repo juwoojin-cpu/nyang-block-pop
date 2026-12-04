@@ -3,12 +3,12 @@
    게임 한 판은 비행기 모드에서도 돌아가도록 앱 셸을 캐시합니다.
    새 버전을 배포할 때는 CACHE_VERSION 숫자를 올려주세요.
    ========================================================= */
-const CACHE_VERSION = 'nyang-block-pop-v4.1.0';
+const CACHE_VERSION = 'nyang-block-pop-v4.2.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4.1.0',
-  './game.js?v=4.1.0',
+  './styles.css?v=4.2.0',
+  './game.js?v=4.2.0',
   './sound.js',
   './ads-config.js',
   './manifest.json',

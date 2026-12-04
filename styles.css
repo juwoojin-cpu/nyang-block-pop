@@ -227,6 +227,34 @@ img{display:block;max-width:100%;}
 }
 .combo-chip b{font-size:11.5px;color:#C1461E;}
 
+/* ---------- 난이도 칩 (LV · SPD) ---------- */
+.diff-chip{
+  position:absolute;left:7px;top:7px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;
+  padding:2px 7px 3px;border-radius:9px;
+  background:rgba(255,255,255,.78);
+  box-shadow:0 2px 6px -3px rgba(40,80,60,.55), inset 0 1px 0 #fff;
+  font-weight:900;line-height:1.15;pointer-events:none;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  transition:background .3s ease, box-shadow .3s ease;
+}
+.diff-chip b{font-size:9px;letter-spacing:.05em;color:#4E7A64;}
+.diff-chip span{font-size:7.5px;letter-spacing:.02em;color:#8B9C92;}
+.diff-chip.up{background:linear-gradient(180deg,rgba(255,249,224,.94),rgba(255,231,178,.92));box-shadow:0 2px 6px -3px rgba(170,120,20,.6), inset 0 1px 0 #fff;}
+.diff-chip.up b{color:#9A6A10;}
+.diff-chip.up span{color:#B4812A;}
+.diff-chip.hot{background:linear-gradient(180deg,#FFE6D8,#FFC7A9);box-shadow:0 2px 8px -3px rgba(200,90,40,.7), inset 0 1px 0 #fff;}
+.diff-chip.hot b{color:#B24A18;}
+.diff-chip.hot span{color:#C2653A;}
+.diff-chip.slow{background:linear-gradient(180deg,#E3F6FF,#BBE6FF);box-shadow:0 2px 8px -3px rgba(30,120,180,.65), inset 0 1px 0 #fff;}
+.diff-chip.slow b{color:#2A6E96;}
+.diff-chip.slow span{color:#3F86AE;}
+@media (max-height: 690px){
+  .diff-chip{padding:2px 6px 2px;}
+  .diff-chip b{font-size:8.5px;}
+  .diff-chip span{font-size:7px;}
+}
+
 /* ---------- 아이템 ---------- */
 .items{display:flex;gap:7px;flex:0 0 auto;height:45px;}
 .item-btn{
