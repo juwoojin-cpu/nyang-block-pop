@@ -1,8 +1,8 @@
 {
   "id": "nyang-block-pop",
-  "name": "🐱 냥냥 타일 팝! — Nyang Tile Pop",
-  "short_name": "냥냥 타일 팝",
-  "description": "쌓인 냥이 타일에서 같은 냥이 3마리를 모아 팡! 터뜨리는 귀여운 타일 매치 퍼즐 게임",
+  "name": "🐱 냥냥 수박 팝! — Nyang Suika Pop",
+  "short_name": "냥냥 수박 팝",
+  "description": "같은 냥이 모찌를 합쳐 대왕 왕관냥까지 키우는 수박게임 방식 물리 합체 퍼즐 게임",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",

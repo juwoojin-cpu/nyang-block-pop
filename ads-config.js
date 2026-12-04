@@ -1,5 +1,5 @@
 /* =========================================================
-   🐱 냥냥 블록 팝! — ads-config.js
+   🐱 냥냥 수박 팝! — ads-config.js
    ---------------------------------------------------------
    광고 설정 파일입니다. 이 파일만 고치면 실제 광고가 붙어요.
 
@@ -23,9 +23,9 @@
        <script src="//t1.kakaocdn.net/kas/static/ba.min.js" async></script>
 
    ● 리워드 광고 실제 연동 지점
-     game.js 의 playRewardAd() 안에서 NyangAds.showRewarded({ onGrant }) 를 호출하면
-     이 파일의 showRewarded() 가 실행됩니다. 아래 showRewarded() 안의
-     "// TODO: SDK 호출" 주석 위치에 각 플랫폼 SDK 코드를 넣으면 됩니다.
+     game.js 의 openAd() 안에서 NyangAds.showRewarded({ onGrant }) 를 호출하면
+     이 파일의 showRewarded() 가 실행됩니다. (아이템 충전 · 게임오버 부활 공통)
+     아래 showRewarded() 안의 "// TODO: SDK 호출" 주석 위치에 각 플랫폼 SDK 코드를 넣으면 됩니다.
      (SDK 로드 실패 시 자동으로 시뮬레이션으로 떨어지도록 만들어 두었습니다.)
    ========================================================= */
 (function (global) {

@@ -241,6 +241,71 @@
       noise({ freq: 300, to: 80, dur: 0.5, gain: 0.05, delay: 0.5 });
     },
 
+    /** 냥이 낙하: 통통 떨어지는 소리 */
+    drop: function () {
+      if (!ctx) return;
+      tone({ freq: 640, to: 300, dur: 0.09, gain: 0.09, type: 'sine' });
+      noise({ freq: 1500, to: 500, dur: 0.06, gain: 0.05, q: 1.4, delay: 0.02 });
+    },
+
+    /** 합체 진화: 단계가 높을수록 음이 올라간다 */
+    merge: function (level) {
+      if (!ctx) return;
+      const lv = Math.max(1, Math.min(9, level || 1));
+      const idx = Math.min(SCALE.length - 1, (lv - 1) * 1.1 + 2);
+      const f = SCALE[Math.round(idx)];
+      const t0 = now();
+      bell(f, t0, 0.15, 0.45);
+      bell(f * 1.5, t0 + 0.05, 0.10, 0.4);
+      tone({ freq: f * 2, at: t0 + 0.02, dur: 0.18, gain: 0.06, type: 'sine' });
+      noise({ freq: 3200, to: 1200, dur: 0.12, gain: 0.045, q: 1.2 });
+    },
+
+    /** 아이템 진화 */
+    evolve: function () {
+      if (!ctx) return;
+      const t0 = now();
+      [NOTE.E5, NOTE.G5, NOTE.B5, NOTE.E6].forEach(function (f, i) { bell(f, t0 + i * 0.05, 0.12, 0.4); });
+      noise({ freq: 4000, to: 8000, dur: 0.28, gain: 0.05 });
+    },
+
+    /** 뿅망치 */
+    hammer: function () {
+      if (!ctx) return;
+      tone({ freq: 900, to: 120, dur: 0.14, gain: 0.22, type: 'square' });
+      noise({ freq: 2200, to: 200, dur: 0.16, gain: 0.16, q: 0.8 });
+      bell(NOTE.C6, now() + 0.03, 0.08, 0.3);
+    },
+
+    /** 상자 흔들기 */
+    shake: function () {
+      if (!ctx) return;
+      const t0 = now();
+      for (let i = 0; i < 4; i++) {
+        tone({ freq: 260 + i * 40, to: 130, dur: 0.1, gain: 0.07, type: 'triangle', at: t0 + i * 0.07 });
+        noise({ freq: 700, to: 250, dur: 0.1, gain: 0.06, q: 1.6, at: t0 + i * 0.07 });
+      }
+    },
+
+    /** 데드라인 경고 */
+    warn: function () {
+      if (!ctx) return;
+      const t0 = now();
+      tone({ freq: 620, dur: 0.09, gain: 0.1, type: 'triangle', at: t0 });
+      tone({ freq: 500, dur: 0.12, gain: 0.09, type: 'triangle', at: t0 + 0.13 });
+    },
+
+    /** 대왕 팝 */
+    king: function () {
+      if (!ctx) return;
+      const t0 = now();
+      [NOTE.C6, NOTE.E6, NOTE.G6, NOTE.C7, NOTE.G6, NOTE.C7].forEach(function (f, i) {
+        bell(f, t0 + i * 0.075, 0.17, 0.7);
+      });
+      noise({ freq: 5200, to: 700, dur: 0.55, gain: 0.08, q: 0.6 });
+      tone({ freq: 110, to: 330, dur: 0.5, gain: 0.09, type: 'sawtooth' });
+    },
+
     /** 카운트다운 틱 */
     tick: function (pitch) {
       if (!ctx) return;
