@@ -230,6 +230,26 @@
       [NOTE.G5, NOTE.C6, NOTE.E6, NOTE.G6].forEach(function (f, i) { bell(f, t0 + i * 0.08, 0.14, 0.55); });
     },
 
+    /** 하트 감소: 뽕 하고 내려가는 아쉬운 소리 */
+    hurt: function () {
+      if (!ctx) return;
+      const t0 = now();
+      tone({ freq: 760, to: 300, dur: 0.18, gain: 0.16, type: 'triangle' });
+      tone({ freq: 500, to: 190, dur: 0.24, gain: 0.10, type: 'sine', delay: 0.05 });
+      noise({ freq: 1300, to: 260, dur: 0.16, gain: 0.07, q: 1.2 });
+      bell(NOTE.C5 * 0.75, t0 + 0.14, 0.06, 0.4);
+    },
+
+    /** 하트 소진: 하트가 깨지는 소리 */
+    heartbreak: function () {
+      if (!ctx) return;
+      const t0 = now();
+      [NOTE.E5, NOTE.D5, NOTE.B4, NOTE.A4].forEach(function (f, i) {
+        tone({ freq: f, to: f * 0.62, at: t0 + i * 0.07, dur: 0.2, gain: 0.13, type: 'triangle' });
+      });
+      noise({ freq: 3600, to: 420, dur: 0.34, gain: 0.12, q: 0.8 });
+    },
+
     /** 게임오버 */
     gameover: function () {
       if (!ctx) return;

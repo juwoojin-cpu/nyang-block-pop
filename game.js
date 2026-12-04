@@ -63,6 +63,7 @@
     craneSpeed: 1.55,
     slowFactor: 0.42,
     slowDrops: 5,
+    maxHearts: 3,         // 목숨(하트) 개수 — 빗나갈 때마다 1개씩
     cameraLag: 5.2
   };
 
@@ -80,6 +81,7 @@
     running: false, over: false, paused: false, collapsing: false,
     score: 0, best: 0, bestFloor: 0, combo: 0, maxCombo: 0,
     perfects: 0, drops: 0, misses: 0,
+    hearts: 3,
     blocks: [], savedBlocks: [],
     lean: 0, angle: 0, angVel: 0, warned: false,
     falling: null, debris: [], fx: [], floats: [],
@@ -110,7 +112,8 @@
     adClose: $('adCloseBtn'), adTitle: $('adTitle'), adEmoji: $('adEmoji'),
     helpModal: $('helpModal'), helpBtn: $('helpBtn'), helpClose: $('helpCloseBtn'),
     soundBtn: $('soundBtn'), soundIcon: $('soundIcon'),
-    playBtn: $('playBtn'), toast: $('toast'), adBanner: $('adBanner')
+    playBtn: $('playBtn'), toast: $('toast'), adBanner: $('adBanner'),
+    hearts: $('hearts'), overTitle: $('overTitle')
   };
 
   let W = 390, H = 620, DPR = 1;
@@ -207,8 +210,76 @@
     el.tiltDeg.className = 'tilt-deg' + (cls ? ' ' + cls : '');
   }
 
-  let toastTimer = 0;
-  function toast(msg, ms) {
+  /* --- ❤️ 하트(목숨) 표시 --- */
+  function renderHearts() {
+    const box = el.hearts;
+    if (!box) return;
+    const spans = box.children;
+    const n = clamp(S.hearts | 0, 0, spans.length);
+    for (let i = 0; i < spans.length; i++) {
+      const sp = spans[i];
+      const lost = i >= n;
+      const wasLost = sp.classList.contains('lost');
+      sp.classList.toggle('lost', lost);
+      if (lost && !wasLost) {
+        sp.classList.remove('pop');
+        void sp.offsetWidth;      // 애니메이션 재시작
+        sp.classList.add('pop');
+      } else if (!lost) {
+        sp.classList.remove('pop');
+      }
+    }
+    box.classList.toggle('empty', n <= 0);
+    box.setAttribute('aria-label', '남은 하트 ' + n + '개');
+  }
+
+  function shakeHearts() {
+    const box = el.hearts;
+    if (!box) return;
+    box.classList.remove('hit');
+    void box.offsetWidth;
+    box.classList.add('hit');
+    setTimeout(() => box.classList.remove('hit'), 520);
+  }
+
+  /** 빗나감 1회 = 하트 1개 차감, 0개면 그 자리에서 게임 오버 */
+  function loseHeart() {
+    if (S.over || S.collapsing) return;
+    S.hearts = Math.max(0, S.hearts - 1);
+    renderHearts();
+    shakeHearts();
+    sfx('hurt');
+    S.shake = Math.max(S.shake, 5);
+    if (S.hearts > 0) {
+      if (S.hearts === 1) {
+        addFloat('❤️ 마지막 하트!', S.topX, screenToWorldY(H * 0.30), '#FF6E8E', 16, 1.15);
+        toast('❤️ 마지막 하트! 한 번 더 빗나가면 끝이에요', 1900);
+      }
+    } else {
+      heartsGameOver();
+    }
+  }
+
+  /* --- 하트 소진 게임 오버 (탑은 그대로 둔 채 끝) --- */
+  function heartsGameOver() {
+    if (S.over) return;
+    S.over = true; S.running = false; S.collapsing = true; S.collapseT = 0;
+    S.finalFloor = S.blocks.length;
+    S.reason = 'hearts';
+    S.savedBlocks = S.blocks.slice();
+    S.camY0 = S.cam.y;
+    S.shake = 13;
+    S.falling = null;
+    S.combo = 0;
+    sfx('heartbreak'); sfx('gameover');
+    addFloat('❤️ 하트 끝!', S.topX, screenToWorldY(H * 0.26), '#FF5E86', 20, 1.3);
+    addRing(sx(S.topX), sy(S.topY), '#FF9AB8', 14, 120, 0.7);
+    addParticles(sx(S.topX), sy(S.topY), 16, '#FF8FB2', 210, 'star');
+    registerBest();
+    updateCombo(); updateHUD(true); updateItems(); renderHearts();
+  }
+
+  let toastTimer = 0;  function toast(msg, ms) {
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -288,6 +359,7 @@
     S.falling = null; S.debris = []; S.fx = []; S.floats = [];
     S.items = { magnet: 3, level: 2, slow: 2 };
     S.magnetArmed = false; S.slowLeft = 0; S.reviveUsed = false;
+    S.hearts = CFG.maxHearts;
     S.finalFloor = 0; S.reason = '';
     S.cam.x = 0; S.cam.y = 0; S.shake = 0; S.topX = 0; S.topY = 0;
     S.crane.phase = Math.PI * 0.5;
@@ -295,7 +367,7 @@
     S.collapseT = 0; S.band = 0; S.hintGone = false;
     el.hint.style.display = '';
     el.hint.style.opacity = '1';
-    updateHUD(true); updateItems(); updateCombo();
+    updateHUD(true); updateItems(); updateCombo(); renderHearts();
   }
 
   function startGame() {
@@ -320,6 +392,7 @@
     el.intro.classList.add('show');
     updateIntroStats();
     updateHUD(true);
+    S.hearts = CFG.maxHearts; renderHearts();
     el.hint.style.opacity = '1';
   }
 
@@ -435,6 +508,7 @@
     sfx('wrong');
     S.falling = null;
     S.shake = Math.max(S.shake, 3);
+    loseHeart();
     updateCombo(); updateHUD(); updateItems();
   }
 
@@ -490,12 +564,13 @@
 
   function revive() {
     S.reviveUsed = true;
+    S.hearts = CFG.maxHearts;   // 광고 부활 시 하트를 가득 채워 0개 상태가 남지 않게
     const keep = S.savedBlocks.slice(0, Math.max(0, S.savedBlocks.length - 2));
     S.blocks = keep;
     S.over = false; S.collapsing = false; S.paused = false; S.running = true; S.overShown = false;
     S.angle = 0; S.angVel = 0; S.lean = 0; S.warned = false;
     S.debris = []; S.fx = []; S.floats = [];
-    S.combo = 0; S.magnetArmed = false; S.slowLeft = 0;
+    S.combo = 0; S.magnetArmed = false; S.slowLeft = 0; S.reason = '';
     S.crane.cat = newCat();
     // 카메라를 즉시 새 높이로
     const top = topBlock();
@@ -508,8 +583,8 @@
     el.over.classList.remove('show');
     addRing(W / 2, H * 0.5, '#FFE279', 20, Math.max(W, H) * 0.7, 0.7);
     sfx('reward');
-    toast('🐾 살아났어요! 위 2층 정리 · 수평 복원');
-    updateHUD(true); updateItems(); updateCombo();
+    toast('🐾 살아났어요! 하트 3개 회복 · 위 2층 정리', 1900);
+    updateHUD(true); updateItems(); updateCombo(); renderHearts();
   }
 
   function showOver() {
@@ -518,13 +593,18 @@
     S.collapsing = false;
     el.finalScore.textContent = fmt(S.score);
     el.finalStats.textContent = '최고 층 ' + S.bestFloor + '층 · 최고 점수 ' + fmt(S.best);
-    el.overSub.textContent = S.reason === 'tilt'
-      ? '기울기가 한계를 넘어 탑이 무너졌어요'
-      : '탑이 받침대에서 크게 벗어났어요';
+    el.overTitle.textContent = S.reason === 'hearts' ? '냥… 하트를 다 잃었어!' : '냥… 탑이 와르르!';
+    el.overSub.textContent = S.reason === 'hearts'
+      ? '하트 0개 · 냥이가 탑에 올라가지 못했어요'
+      : S.reason === 'tilt'
+        ? '기울기가 한계를 넘어 탑이 무너졌어요'
+        : '탑이 받침대에서 크게 벗어났어요';
     el.continueBtn.disabled = S.reviveUsed;
     el.continueNote.textContent = S.reviveUsed
       ? '부활은 한 판에 한 번이에요. 다시 쌓아 볼까요?'
-      : '부활하면 위 2층을 정리하고 수평으로 다시 시작해요 (한 판 1회)';
+      : S.reason === 'hearts'
+        ? '부활하면 ❤️ 하트 3개를 채우고 그 자리에서 이어서 해요 (한 판 1회)'
+        : '부활하면 ❤️ 하트 3개 회복 · 위 2층을 정리하고 수평으로 다시 시작해요 (한 판 1회)';
     el.over.classList.add('show');
     updateIntroStats();
   }
@@ -590,6 +670,11 @@
     if (S.collapsing) {
       S.collapseT += dt;
       S.shake = Math.max(0, 15 * Math.exp(-2.3 * S.collapseT));
+      if (S.reason === 'hearts') {
+        // 하트 소진: 탑은 그대로 두고 잠깐 흔들린 뒤 결과 화면
+        if (S.collapseT > 0.95) showOver();
+        return;
+      }
       S.cam.y = lerp(S.cam.y, S.camY0 - 240, 1 - Math.exp(-2.6 * dt));
       if (S.collapseT > 1.15) showOver();
       return;
@@ -600,6 +685,7 @@
     updateTilt(dt);
     if (S.collapsing) return;
     if (S.falling) updateFalling(dt);
+    if (S.collapsing) return;
     for (let i = 0; i < S.blocks.length; i++) {
       const b = S.blocks[i];
       if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 3.4);
@@ -1458,6 +1544,7 @@
     syncSound();
     updateHUD(true);
     updateItems();
+    renderHearts();
     if (global.NyangAds && global.NyangAds.mountBanner) {
       try { global.NyangAds.mountBanner(el.adBanner); } catch (e) {}
     }
@@ -1495,7 +1582,11 @@
       },
       forceCollapse: () => collapse('tilt'),
       items: () => S.items,
-      angle: () => S.angle
+      angle: () => S.angle,
+      hearts: () => S.hearts,
+      maxHearts: () => CFG.maxHearts,
+      heartBox: () => el.hearts,
+      setHearts: (n) => { S.hearts = clamp(n | 0, 0, CFG.maxHearts); renderHearts(); }
     }
   };
 
