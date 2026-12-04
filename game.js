@@ -68,10 +68,10 @@
 
   const KEY = { best: 'nyang.tower.best', bestFloor: 'nyang.tower.bestFloor' };
   const BANDS = [
-    { y: 0,    label: '' },
-    { y: 250,  label: '☁️ 솜사탕 구름 위로!' },
-    { y: 620,  label: '🌇 노을 하늘 도착!' },
-    { y: 1020, label: '🌌 반짝이는 우주!' }
+    { y: 0,   label: '' },
+    { y: 350, label: '☁️ 솜사탕 구름 위로!' },
+    { y: 690, label: '🌇 노을 하늘 도착!' },
+    { y: 950, label: '🌌 반짝이는 우주!' }
   ];
 
   /* ============================ 3. 상태 ============================ */
@@ -833,10 +833,10 @@
 
   /* ============================ 15. 배경 ============================ */
   const SKY = [
-    { h: -400, top: '#A6E4FF', mid: '#D8F1FF', bot: '#F0FCE8', sun: '#FFF8C9', hillA: '#8BDCB0', hillB: '#B9ECCB', stars: 0, sunY: 0.16 },
-    { h: 260,  top: '#BFE3FF', mid: '#EDE3FF', bot: '#FFEAF4', sun: '#FFF3D0', hillA: '#FFC9DD', hillB: '#E0D6FF', stars: 0, sunY: 0.14 },
+    { h: 0,    top: '#A6E4FF', mid: '#D8F1FF', bot: '#F0FCE8', sun: '#FFF8C9', hillA: '#8BDCB0', hillB: '#B9ECCB', stars: 0, sunY: 0.16 },
+    { h: 380,  top: '#BFE3FF', mid: '#EDE3FF', bot: '#FFEAF4', sun: '#FFF3D0', hillA: '#FFC9DD', hillB: '#E0D6FF', stars: 0, sunY: 0.14 },
     { h: 720,  top: '#7C8CD8', mid: '#FFB183', bot: '#FFE5B8', sun: '#FFF2B0', hillA: '#EE8F5E', hillB: '#B56C9C', stars: 0.3, sunY: 0.22 },
-    { h: 1180, top: '#12122F', mid: '#2C2A66', bot: '#4A3D86', sun: '#FFFBE4', hillA: '#211E42', hillB: '#332F66', stars: 1, sunY: 0.18 }
+    { h: 1000, top: '#12122F', mid: '#2C2A66', bot: '#4A3D86', sun: '#FFFBE4', hillA: '#211E42', hillB: '#332F66', stars: 1, sunY: 0.18 }
   ];
   const skyCache = SKY.map((s) => ({
     s, top: hexRgb(s.top), mid: hexRgb(s.mid), bot: hexRgb(s.bot), sun: hexRgb(s.sun),
@@ -902,11 +902,13 @@
       drawCloud(g, px, py, 0.72 + (i % 3) * 0.28, 0.62 * cloudAlpha);
     }
 
-    // 언덕 (지면 근처)
+    // 언덕 (지면 근처) — 초록 풀밭은 고도가 올라가면 서서히 사라진다
     const gy = sy(0);
-    if (gy < H + 260) {
+    const hillFade = clamp(1 - S.cam.y / 900, 0, 1);
+    if (gy < H + 260 && hillFade > 0.02) {
       g.save();
-      g.fillStyle = pal.hillB;
+      g.globalAlpha = 0.35 + 0.65 * hillFade;
+      g.fillStyle = '#B7EBCB';
       g.beginPath();
       g.moveTo(-40, gy + 80);
       for (let x = -40; x <= W + 40; x += 18) {
@@ -915,7 +917,7 @@
       g.lineTo(W + 40, gy + 200); g.lineTo(-40, gy + 200);
       g.closePath(); g.fill();
 
-      g.fillStyle = pal.hillA;
+      g.fillStyle = '#7FD4A4';
       g.beginPath();
       g.moveTo(-40, gy + 96);
       for (let x = -40; x <= W + 40; x += 18) {
@@ -1414,24 +1416,24 @@
     const c = el.introPreview;
     if (!c) return;
     const dpr = Math.min(global.devicePixelRatio || 1, 2);
-    const cw = 300, ch = 150;
+    const cw = 300, ch = 168;
     c.width = cw * dpr; c.height = ch * dpr;
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, cw, ch);
 
-    const bw = 52, bh = 43;
+    const bw = 50, bh = 41;
     g.save();
-    g.translate(cw / 2, ch - 16);
-    g.rotate(0.07);
+    g.translate(cw / 2, ch - 20);
+    g.rotate(0.06);
     const types = [0, 3, 2];
     for (let i = 0; i < types.length; i++) {
-      drawMochi(g, (i % 2 === 0 ? -1 : 1) * (i * 2.4), -(i * bh) - bh / 2 - 8, bw, bh, types[i], i === types.length - 1 ? 'worried' : 'happy', 0, 0.6 + i);
+      drawMochi(g, (i % 2 === 0 ? -1 : 1) * (i * 2.4), -(i * bh) - bh / 2 - 10, bw, bh, types[i], i === types.length - 1 ? 'worried' : 'happy', 0, 0.6 + i);
     }
     g.restore();
     // 받침대
     g.fillStyle = '#5FD3A2';
-    roundRect(g, cw / 2 - 82, ch - 13, 164, 11, 6);
+    roundRect(g, cw / 2 - 70, ch - 16, 140, 11, 6);
     g.fill();
   }
 
