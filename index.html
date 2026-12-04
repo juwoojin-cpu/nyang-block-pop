@@ -4,16 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#CDF6E4" />
-<meta name="description" content="같은 냥이 모찌를 합쳐 대왕 왕관냥까지 키우는 수박게임 방식 물리 합체 퍼즐, 냥냥 수박 팝!" />
-<title>🐱 냥냥 수박 팝! · Nyang Suika Pop</title>
+<meta name="description" content="탭! 탭! 모찌 냥이를 쌓아 올리는 기우뚱 균형 물리 탑 쌓기 게임, 냥냥 타워 팝!" />
+<title>🐱 냥냥 타워 팝! · Nyang Tower Pop</title>
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/png" href="assets/icon-192.png" />
 <link rel="apple-touch-icon" href="assets/icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="냥냥 수박 팝" />
-<link rel="stylesheet" href="styles.css?v=3.0.0" />
+<meta name="apple-mobile-web-app-title" content="냥냥 타워 팝" />
+<link rel="stylesheet" href="styles.css?v=4.0.0" />
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true">
@@ -33,7 +33,7 @@
       <header class="topbar">
         <div class="brand">
           <span class="brand-badge"><img src="assets/mascot-sm.jpg" alt="" /></span>
-          <span class="brand-text">냥냥 수박 팝!</span>
+          <span class="brand-text">냥냥 타워 팝!</span>
         </div>
         <div class="top-actions">
           <button class="icon-btn" id="helpBtn" type="button" aria-label="게임 방법">❔</button>
@@ -48,39 +48,44 @@
           <span class="hud-k">SCORE</span>
           <span class="hud-v" id="scoreValue">0</span>
         </div>
-        <div class="hud-card next-card" aria-label="다음 냥이">
-          <span class="hud-k">NEXT</span>
-          <div class="next-row">
-            <canvas id="nextCanvas" class="mini-cat" width="88" height="88" aria-hidden="true"></canvas>
-            <span class="next-name" id="nextName">아기냥</span>
-          </div>
+        <div class="hud-card floor-card">
+          <span class="hud-k">층수</span>
+          <span class="hud-v" id="floorValue">0<span class="unit">층</span></span>
         </div>
         <div class="hud-card best-card">
-          <span class="hud-k">BEST</span>
-          <span class="hud-v sm" id="bestValue">0</span>
+          <span class="hud-k">최고층</span>
+          <span class="hud-v sm" id="bestValue">0<span class="unit">층</span></span>
         </div>
       </section>
 
-      <section class="evo-bar" id="evoBar" aria-label="진화 순서 도감"></section>
+      <div class="tilt-row" aria-label="탑 기울기">
+        <span class="tilt-k">기울기</span>
+        <div class="tilt-gauge" id="tiltGauge">
+          <span class="tilt-band"></span>
+          <span class="tilt-zero"></span>
+          <span class="tilt-marker" id="tiltMarker"></span>
+        </div>
+        <span class="tilt-deg" id="tiltDeg">0°</span>
+      </div>
 
       <main class="board-wrap" id="boardWrap">
-        <canvas id="gameCanvas" aria-label="냥이 합치기 게임 상자"></canvas>
-        <div class="combo-banner" id="comboBanner" aria-hidden="true"></div>
-        <div class="item-hint" id="itemHint" hidden></div>
+        <canvas id="gameCanvas" aria-label="냥냥 타워 팝 게임 화면"></canvas>
+        <div class="start-hint" id="startHint"><b>탭!</b> 해서 냥이를 떨어뜨려요</div>
+        <div class="combo-chip" id="comboChip" hidden>PERFECT <b id="comboValue">x2</b></div>
       </main>
 
       <section class="items" aria-label="아이템">
-        <button class="item-btn" id="hammerBtn" type="button" aria-label="뿅망치">
-          <span class="item-emoji">🔨</span><span class="item-name">뿅망치</span>
-          <span class="item-count" id="hammerCount">3</span>
+        <button class="item-btn" id="magnetBtn" type="button" aria-label="딱맞춤 자석">
+          <span class="item-emoji">🧲</span><span class="item-name">딱맞춤</span>
+          <span class="item-count" id="magnetCount">3</span>
         </button>
-        <button class="item-btn" id="shakeBtn" type="button" aria-label="흔들기">
-          <span class="item-emoji">🌪️</span><span class="item-name">흔들기</span>
-          <span class="item-count" id="shakeCount">2</span>
+        <button class="item-btn" id="levelBtn" type="button" aria-label="수평 맞추기">
+          <span class="item-emoji">⚖️</span><span class="item-name">수평</span>
+          <span class="item-count" id="levelCount">2</span>
         </button>
-        <button class="item-btn" id="evolveBtn" type="button" aria-label="진화">
-          <span class="item-emoji">✨</span><span class="item-name">진화</span>
-          <span class="item-count" id="evolveCount">2</span>
+        <button class="item-btn" id="slowBtn" type="button" aria-label="슬로우">
+          <span class="item-emoji">🐢</span><span class="item-name">슬로우</span>
+          <span class="item-count" id="slowCount">2</span>
         </button>
       </section>
 
@@ -96,20 +101,20 @@
           <span class="sticker-star b">✧</span>
           <span class="sticker-star c">✦</span>
         </div>
-        <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">수박 팝!</span></h1>
-        <p class="tagline">같은 냥이끼리 톡 붙이면 <b>쏙!</b><br />점점 커지는 냥이를 <b>대왕 왕관냥</b>까지!</p>
+        <h1 class="game-title"><span class="t1">냥냥</span> <span class="t2">타워 팝!</span></h1>
+        <p class="tagline">탭! 탭! 모찌 냥이를 쌓아 올려<br /><b>기우뚱</b>을 잡는 <b>균형 탑 쌓기</b></p>
 
         <div class="intro-rule">
-          <div class="ir-row"><span class="ir-emoji">👆</span><span>좌우로 <b>드래그</b>해 겨냥, 손 떼면 <b>톡!</b> 낙하</span></div>
-          <div class="ir-row"><span class="ir-emoji">💥</span><span>같은 냥이 <b>두 마리</b>가 닿으면 <b class="pop">합체 진화!</b></span></div>
-          <div class="ir-row"><span class="ir-emoji">🏁</span><span>점선 위로 <b>2초</b> 넘게 쌓이면 게임 오버</span></div>
+          <div class="ir-row"><span class="ir-emoji">👆</span><span>좌우로 흔들리는 냥이를 <b>탭</b>해서 낙하!</span></div>
+          <div class="ir-row"><span class="ir-emoji">✨</span><span>정중앙에 딱! <b class="pop">PERFECT</b> → 콤보 · 균형 회복</span></div>
+          <div class="ir-row"><span class="ir-emoji">⚖️</span><span>빗나가면 탑이 <b>기우뚱</b>… 한계를 넘으면 와르르!</span></div>
         </div>
 
-        <div class="intro-evo" id="introEvo" aria-label="진화 미리보기"></div>
+        <div class="intro-preview"><canvas id="introPreview" width="300" height="132" aria-hidden="true"></canvas></div>
 
         <div class="intro-stats">
           <div><span class="k">최고 점수</span><span class="v" id="introBest">0</span></div>
-          <div><span class="k">최고 냥이</span><span class="v" id="introTopCat">1단계</span></div>
+          <div><span class="k">최고 층</span><span class="v" id="introTopFloor">0층</span></div>
         </div>
 
         <button class="play-btn" id="playBtn" type="button">
@@ -123,17 +128,17 @@
     <section class="screen gameover" id="gameOverScreen">
       <div class="go-card">
         <div class="go-mascot"><img src="assets/mascot-sm.jpg" alt="" /></div>
-        <h2 class="go-title">냥… 상자가 가득!</h2>
-        <p class="go-sub" id="overSub">점선 위로 냥이가 넘쳤어요</p>
+        <h2 class="go-title">냥… 탑이 와르르!</h2>
+        <p class="go-sub" id="overSub">기울기가 한계를 넘었어요</p>
         <div class="go-score">
           <span class="k">점수</span>
           <span class="v" id="finalScore">0</span>
-          <span class="best-line" id="finalBest">최고 점수 0</span>
+          <span class="best-line" id="finalStats">최고 층 0층 · 최고 점수 0</span>
         </div>
-        <button class="btn reward" id="continueBtn" type="button">🎬 광고 보고 부활하기</button>
-        <button class="btn primary" id="retryBtn" type="button">다시 도전</button>
+        <button class="btn reward" id="continueBtn" type="button">🎬 광고 보고 살리기</button>
+        <button class="btn primary" id="retryBtn" type="button">다시 쌓기</button>
         <button class="btn ghost" id="homeBtn" type="button">홈으로</button>
-        <p class="go-note" id="continueNote">부활하면 위쪽 냥이를 정리하고 이어가요</p>
+        <p class="go-note" id="continueNote">부활하면 위 2층을 정리하고 수평으로 다시 시작해요 (한 판 1회)</p>
       </div>
     </section>
 
@@ -161,14 +166,14 @@
     <!-- ===== 도움말 ===== -->
     <div class="modal-wrap" id="helpModal" aria-hidden="true">
       <div class="modal-card help">
-        <h3>🐾 냥냥 수박 팝 사용법</h3>
+        <h3>🐾 냥냥 타워 팝 사용법</h3>
         <ul>
-          <li><b>겨냥하고 낙하</b> — 상자 위에서 좌우로 드래그(또는 톡)하면 점선 가이드가 따라와요. 손을 떼면 그 자리로 냥이가 떨어져요.</li>
-          <li><b>같은 냥이 = 합체!</b> — 같은 단계의 냥이 두 마리가 닿으면 <b>팝!</b> 하고 다음 단계로 진화해요. 연달아 터지면 콤보 보너스!</li>
-          <li><b>9단계 진화</b> — 아래 도감 바 순서대로 커져요. 마지막은 <b>👑 대왕 왕관냥</b>!</li>
-          <li><b>게임 오버</b> — 위 점선보다 냥이가 높게 2초 넘게 머물면 끝! 경고가 깜빡이면 서둘러요.</li>
-          <li><b>아이템</b> — 🔨 뿅망치(냥이 1마리 제거) · 🌪️ 흔들기(상자를 흔들어 틈 메우기) · ✨ 진화(냥이 1마리 바로 다음 단계로). 다 쓰면 광고로 충전!</li>
-          <li><b>부활</b> — 게임 오버에서 광고를 보면 위험한 냥이를 정리하고 이어서 할 수 있어요.</li>
+          <li><b>탭 = 낙하</b> — 위쪽 구름 크레인에 매달린 냥이가 좌우로 흔들려요. 화면 아무 곳이나 탭하면 그 자리에서 냥이가 떨어져요.</li>
+          <li><b>PERFECT</b> — 바로 아래 냥이의 정중앙에 떨어지면 <b>PERFECT!</b> 콤보 배수 점수 + 탑 기울기가 살짝 되돌아와요. 연속 PERFECT면 효과음도 계속 올라가요.</li>
+          <li><b>기우뚱 균형</b> — 중심에서 빗나가 쌓을수록 무게중심이 한쪽으로 쏠려 탑이 <b>기울고 출렁</b>여요. 기울기 게이지가 끝까지 차면 탑이 무너져요.</li>
+          <li><b>층이 높아질수록</b> — 카메라가 따라 올라가고 배경도 풀밭 → 솜사탕 구름 → 노을 → 우주로 바뀌어요.</li>
+          <li><b>아이템</b> — 🧲 딱맞춤(다음 1마리 무조건 PERFECT) · ⚖️ 수평(지금 탑을 0°로) · 🐢 슬로우(5마리 동안 크레인 느리게). 다 쓰면 광고로 충전!</li>
+          <li><b>부활</b> — 무너진 뒤 광고를 보면 위 2층을 정리하고 수평에서 이어서 할 수 있어요. (한 판 1회)</li>
         </ul>
         <button class="btn primary" id="helpCloseBtn" type="button">냥! 알겠어요</button>
       </div>
@@ -180,6 +185,6 @@
 
 <script src="ads-config.js"></script>
 <script src="sound.js"></script>
-<script src="game.js?v=3.0.0"></script>
+<script src="game.js?v=4.0.0"></script>
 </body>
 </html>
