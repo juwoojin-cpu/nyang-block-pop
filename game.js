@@ -46,6 +46,7 @@
   /* ============================ 2. 설정 ============================ */
   const CFG = {
     blockW: 72, blockH: 60,
+    ratio: 0.84,          // 🐱 모찌 비율 고정 — 블록 세로 = 가로 × ratio (절대 따로 변하지 않는다)
     platformHalf: 110,
     bottomPad: 64,
     craneScreenY: 96,     // 크레인 냥이 중심의 화면 y
@@ -186,6 +187,7 @@
   };
 
   let W = 390, H = 620, DPR = 1;
+  let layoutBlockW = 0;
 
   /* ============================ 5. 레이아웃 ============================ */
   function layout() {
@@ -196,10 +198,28 @@
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     CFG.blockW = clamp(W * 0.188, 50, 84);
-    CFG.blockH = CFG.blockW * 0.84;
+    CFG.blockH = CFG.blockW * CFG.ratio;   // 비율은 항상 ratio 하나로 고정
     CFG.platformHalf = Math.min(W * 0.31, CFG.blockW * 2.55);
     CFG.bottomPad = clamp(H * 0.125, 46, 76);
     CFG.craneAmp = Math.min(W * 0.275, 112);
+
+    /* 화면 크기가 바뀌면(회전 등) 이미 쌓인 탑도 같은 비율로 다시 맞춰
+       예전 크기·새 크기 블록이 섞여 찌그러져 보이지 않게 한다 */
+    const prevW = layoutBlockW;
+    layoutBlockW = CFG.blockW;
+    if (prevW > 0 && S.blocks.length && Math.abs(prevW - CFG.blockW) > 0.01) {
+      rescaleTower(CFG.blockW / prevW);
+    }
+  }
+  /** 쌓인 탑·낙하 냥이·카메라를 같은 배율로 다시 맞춘다 (모찌 비율 유지) */
+  function rescaleTower(k) {
+    const fit = (b) => { b.w *= k; b.h = b.w * CFG.ratio; b.ly *= k; b.lx *= k; };
+    for (let i = 0; i < S.blocks.length; i++) fit(S.blocks[i]);
+    S.topY *= k; S.topX *= k; S.cam.y *= k; S.cam.x *= k;
+    if (S.falling) {
+      const f = S.falling;
+      f.w *= k; f.h = f.w * CFG.ratio; f.wx *= k; f.wy *= k;
+    }
   }
   global.addEventListener('resize', () => { layout(); }, { passive: true });
   global.addEventListener('orientationchange', () => setTimeout(layout, 220), { passive: true });
@@ -228,9 +248,11 @@
   function cameraTargetY() {
     return Math.max(0, S.topY - (groundY() - H * 0.55));
   }
-  /** 탑이 높아질수록 살짝 줌아웃해서 탑 전체가 보이게 */
+  /** v4.3.0: 탑이 높아져도 세상을 축소(줌아웃)하지 않는다.
+      예전에는 topY 가 커질수록 0.68배까지 통째로 줄여서 고층 냥이가 납작하게 눌린 것처럼 보였다.
+      이제는 카메라만 위로 따라가고, 블록 크기는 화면 기준으로 항상 같다. */
   function viewScale() {
-    return clamp(1 - Math.max(0, S.topY - 260) / 2800, 0.68, 1);
+    return 1;
   }
   const ANCHOR_Y = () => H * 0.55;
   /** 크레인 냥이는 화면상 항상 탑 꼭대기 위 142px */
@@ -514,7 +536,8 @@
       addRing(sx(wx), sy(craneWorldY()), '#8CC8FF', 8, 58, 0.5);
     }
     const sz = diffAt(S.blocks.length).sizeMul;   // 고층일수록 냥이가 작다
-    const b = { w: CFG.blockW * sz, h: CFG.blockH * sz, type: S.crane.cat };
+    const bw = CFG.blockW * sz;
+    const b = { w: bw, h: bw * CFG.ratio, type: S.crane.cat };   // 항상 모찌 비율 그대로
     S.falling = {
       wx, wy: craneWorldY(), vy: 40, w: b.w, h: b.h, type: b.type,
       rot: rnd(-0.06, 0.06), spin: rnd(-0.4, 0.4), forcePerfect: fp
@@ -534,7 +557,10 @@
     let bx = f.wx, by = f.h / 2, dxWorld = f.wx;
     if (top) {
       const loc = worldToLocal(f.wx, surf + f.h / 2);
-      bx = loc.x; by = top.ly + top.h;
+      bx = loc.x;
+      // 아래 냥이 윗면에 정확히 맞닿게 — 반씩 더한다(예전엔 top.h 를 통째로 더해
+      // 고층에서 블록이 작아질수록 미세하게 떠서 줄이 흐트러졌다)
+      by = top.ly + top.h / 2 + f.h / 2;
       const tw = localToWorld(top.lx, top.ly);
       dxWorld = f.wx - tw.x;
     }
@@ -1190,8 +1216,9 @@
     g.rotate(S.angle);
     for (let i = 0; i < S.blocks.length; i++) {
       const b = S.blocks[i];
-      const sq = b.pop * 0.28;
+      const sq = b.pop * 0.22;                      // 착지 눌림은 살짝만
       const expr = exprFor(i, S.blocks.length);
+      if (b.h !== b.w * CFG.ratio) b.h = b.w * CFG.ratio;   // 어떤 경우에도 모찌 비율 고정
       drawMochi(g, b.lx, -b.ly, b.w, b.h, b.type, expr, sq, b.seed);
     }
     g.restore();
@@ -1405,7 +1432,7 @@
       g.save();
       g.translate(px, py);
       g.rotate(d.rot);
-      drawMochi(g, 0, 0, d.w, d.h, d.type, 'panic', 0, 2.2);
+      drawMochi(g, 0, 0, d.w, d.w * CFG.ratio, d.type, 'panic', 0, 2.2);
       g.restore();
     }
   }
